@@ -78,7 +78,7 @@ export default function ModelExplorer({ results, lineId, lines, onLineChange }: 
   const highlight = (tex: string, on: Mechanism) => selected === on ? String.raw`\color{#1683ed}{${tex}}` : tex;
   const sEquation = String.raw`\frac{dS}{dt}=\left[${highlight("g_i(V)", "growth")}-${highlight(String.raw`\kappa E_t`, "drug")}-${highlight(String.raw`\mu`, "resistance")}\right]S`;
   const rEquation = String.raw`\frac{dR}{dt}=\left[${highlight("g_i(V)", "growth")}-${highlight(String.raw`\eta\kappa E_t`, "drug")}\right]R+${highlight(String.raw`\mu S`, "resistance")}`;
-  const comboEquation = String.raw`E_{A+B}=e_{A,c}+e_B-e_{A,c}e_B+${highlight(String.raw`\psi e_{A,c}e_B`, "interaction")}`;
+  const comboEquation = String.raw`E_{A+B}=\operatorname{clip}_{[0,1]}\left(e_{A,c}+e_B-e_{A,c}e_B+${highlight(String.raw`\psi e_{A,c}e_B`, "interaction")}\right)`;
   const final = (curve: Curve) => Math.round(curve.at(-1)?.volume ?? 0).toLocaleString("en-US");
 
   return <div className="model-explorer">
@@ -97,6 +97,7 @@ export default function ModelExplorer({ results, lineId, lines, onLineChange }: 
       <div className="explorer-explanation" aria-live="polite">
         <h3>{part.title}</h3><p>{part.detail}</p>
         <div className="explorer-formulas" aria-label="ODE terms; the selected component is blue">
+          <Equation tex={String.raw`g_i(V)\in\{r_i(1-V/K_i),\ r_i\log(K_i/V),\ r_i\}`} />
           <Equation tex={sEquation} /><Equation tex={rEquation} /><Equation tex={comboEquation} />
         </div>
         <a className="explorer-link" href="#simulator">Adjust the full model ↗</a>

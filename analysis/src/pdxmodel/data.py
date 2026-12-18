@@ -6,7 +6,11 @@ import argparse
 import hashlib
 import json
 import logging
-import math
+import re
+from time import perf_counter
+import numpy as np
+from scipy.stats import kruskal
+from pdxmodel.provenance import provenance
 import urllib.request
 from collections import Counter
 from pathlib import Path
@@ -79,25 +83,6 @@ def load_source(path: Path) -> pd.DataFrame:
     return data[list(SOURCE_COLUMNS.values())]
 
 
-def eligible_groups(data: pd.DataFrame) -> dict[tuple[str, str, str], pd.DataFrame]:
-    """Keep complete, positive series with unique days and a day-zero baseline."""
-    accepted: dict[tuple[str, str, str], pd.DataFrame] = {}
-    for key, group in data.groupby(["pdx_id", "cancer_type", "treatment"], dropna=False):
-        if any(pd.isna(value) for value in key):
-            continue
-        series = group.sort_values("day").reset_index(drop=True)
-        if len(series) < MIN_POINTS or series["day"].duplicated().any():
-            continue
-        if series[["day", "volume_mm3"]].isna().any().any():
-            continue
-        if not math.isclose(float(series.loc[0, "day"]), 0.0):
-            continue
-        if (series["volume_mm3"] <= 0).any():
-            continue
-        accepted[tuple(str(value) for value in key)] = series
-    return accepted
-
-
 def rank_combinations(
     groups: dict[tuple[str, str, str], pd.DataFrame],
 ) -> list[dict[str, object]]:
@@ -116,87 +101,217 @@ def rank_combinations(
         ]
         by_cancer = dict(sorted(Counter(cancer for _, cancer in complete).items()))
         rankings.append(
-            {"combination": combo, "agents": agents, "quartets": len(complete), "by_cancer": by_cancer}
+            {
+                "combination": combo,
+                "agents": agents,
+                "quartets": len(complete),
+                "by_cancer": by_cancer,
+            }
         )
     return sorted(rankings, key=lambda item: (-int(item["quartets"]), str(item["combination"])))
 
 
-def select_lines(
-    groups: dict[tuple[str, str, str], pd.DataFrame], ranking: dict[str, object]
-) -> tuple[str, list[str]]:
-    """Choose one cancer, then rank lines by coverage without looking at response."""
-    by_cancer = ranking["by_cancer"]
-    if not isinstance(by_cancer, dict) or not by_cancer:
-        raise ValueError("No complete quartet exists")
-    cancer = sorted(by_cancer, key=lambda name: (-by_cancer[name], name))[0]
-    agents = ranking["agents"]
-    combo = ranking["combination"]
-    if not isinstance(agents, list) or not isinstance(combo, str):
-        raise ValueError("Invalid ranking record")
-    arms = ("untreated", *agents, combo)
-    candidates = {
-        pdx_id
-        for pdx_id, tumor, treatment in groups
-        if tumor == cancer and treatment == combo and all((pdx_id, cancer, arm) in groups for arm in arms)
+GENES = ("PIK3CA", "PTEN", "AKT1", "AKT2", "AKT3", "MTOR", "ERBB2", "ERBB3", "PIK3R1")
+COMBO = "BYL719 + LJM716"
+HIGHLIGHTS = ("X-3077", "X-3078", "X-1828")
+REASONS = (
+    "missing_identity",
+    "missing_day_or_volume",
+    "nonpositive_volume",
+    "duplicate_day",
+    "no_day_zero",
+    "too_short",
+)
+
+
+def failures(group):
+    day = group.day
+    flags = (
+        group[["pdx_id", "cancer_type", "treatment"]].isna().any().any(),
+        day.isna().any() or group.volume_mm3.isna().any(),
+        (group.volume_mm3 <= 0).any(),
+        day.duplicated().any(),
+        day.min() != 0,
+        len(group) < MIN_POINTS,
+    )
+    return [reason for reason, flag in zip(REASONS, flags, strict=True) if flag]
+
+
+def series_inventory(data):
+    return {
+        key: (part.sort_values("day").reset_index(drop=True), failures(part))
+        for key, part in data.groupby(["pdx_id", "cancer_type", "treatment"], dropna=False)
     }
 
-    def coverage(pdx_id: str) -> tuple[int, float, str]:
-        series = [groups[(pdx_id, cancer, arm)] for arm in arms]
-        return (
-            min(len(part) for part in series),
-            min(float(part["day"].max()) for part in series),
-            pdx_id,
+
+def eligible_groups(data):
+    return {k: g for k, (g, errors) in series_inventory(data).items() if not errors}
+
+
+def distribution(values):
+    values = np.asarray(values, dtype=float)
+    return dict(
+        n=len(values),
+        median=float(np.median(values)),
+        values=values.tolist(),
+        quartiles=np.percentile(values, [25, 75]).tolist(),
+    )
+
+
+def quality(selected):
+    groups = selected.groupby(["treatment", "pdx_id"])
+    v0 = groups.volume_mm3.first()
+    last = groups.day.max()
+    arms = sorted(selected.treatment.unique())
+    p = None if v0.nunique() == 1 else kruskal(*(v0[a] for a in arms)).pvalue
+    window = {}
+    for line, part in selected.groupby("pdx_id"):
+        common = set.intersection(*(set(g.day) for _, g in part.groupby("treatment")))
+        t = float(max(common))
+        window[line] = dict(
+            last_common_day=t,
+            points=int((part.day <= t).sum()),
+            overlap_end=float(last.xs(line, level=1).min()),
         )
+    return dict(
+        baseline={a: distribution(v0[a]) for a in arms},
+        kruskal_p=p,
+        last_day={a: distribution(last[a]) for a in arms},
+        common_window=window,
+        points_in_common_window=sum(x["points"] for x in window.values()),
+    )
 
-    lines = sorted(candidates, key=lambda pdx_id: (-coverage(pdx_id)[0], -coverage(pdx_id)[1], pdx_id))
-    return cancer, lines[:MAX_LINES]
 
+def prepare_data(data, cancer="BRCA", max_lines=MAX_LINES, combination=COMBO, *, inventory=None):
+    """First failure by series and by candidate line, without conditioning on response."""
+    if max_lines is not None and max_lines < 1:
+        raise ValueError("max_lines must be positive")
+    agents = combination.split(" + ")
+    if len(agents) != 2 or len(set(agents + ["untreated"])) != 3:
+        raise ValueError("Expected two distinct drugs separated by ' + '")
+    labels = dict(
+        zip(["untreated", *agents, combination], ["control", "A", "B", "A+B"], strict=True)
+    )
+    entries = series_inventory(data) if inventory is None else inventory
+    groups = {k: g for k, (g, errors) in entries.items() if not errors}
 
-def prepare_data(data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, object]]:
-    """Select the leading combination and return a tidy observed-volume CSV."""
-    groups = eligible_groups(data)
-    rankings = rank_combinations(groups)
-    if not rankings or not rankings[0]["quartets"]:
-        raise ValueError("No complete control/A/B/A+B quartet passed the data filters")
-    winner = rankings[0]
-    cancer, lines = select_lines(groups, winner)
-    agents = winner["agents"]
-    combo = winner["combination"]
-    if not isinstance(agents, list) or not isinstance(combo, str):
-        raise ValueError("Invalid winning combination")
-    labels = {"untreated": "control", agents[0]: "A", agents[1]: "B", combo: "A+B"}
-    output = []
-    for line in lines:
-        for raw_treatment, treatment in labels.items():
-            series = groups[(line, cancer, raw_treatment)].copy()
-            series["treatment"] = treatment
-            output.append(series)
-    selected = pd.concat(output, ignore_index=True)[
-        ["pdx_id", "cancer_type", "treatment", "day", "volume_mm3"]
-    ]
+    def scope(t):
+        return cancer == "ALL" or t == cancer
+
+    candidates = sorted({(line, t) for line, t, arm in entries if scope(t) and arm == combination})
+
+    def audit(key, skip=None):
+        records = [entries.get((*key, arm)) for arm in labels]
+        for reason in REASONS:
+            for record in records:
+                if record and reason in record[1]:
+                    if reason == skip and (reason != "too_short" or len(record[0]) >= 4):
+                        continue
+                    return reason
+        return "incomplete_quartet" if None in records else "eligible"
+
+    statuses = {key: audit(key) for key in candidates}
+
+    def order(key):
+        frames = [groups[(*key, a)] for a in labels]
+        return -min(map(len, frames)), -min(g.day.max() for g in frames), key
+
+    eligible = sorted((k for k, v in statuses.items() if v == "eligible"), key=order)
+    chosen = eligible[:max_lines]
+    if not chosen:
+        raise ValueError("No eligible quartets")
+    lines = [line for line, _ in chosen]
+    if len(set(lines)) != len(lines):
+        raise ValueError("PDX identifiers must be unique across tumors")
+    selected = pd.concat(
+        [
+            groups[(*key, arm)].assign(treatment=label)
+            for key in chosen
+            for arm, label in labels.items()
+        ],
+        ignore_index=True,
+    )
     selected = selected.sort_values(["pdx_id", "treatment", "day"]).reset_index(drop=True)
-    metadata: dict[str, object] = {
-        "source_url": SOURCE_URL,
-        "source_doi": "10.1038/nm.3954",
-        "source_sha256": SOURCE_SHA256,
-        "source_rows": len(data),
-        "filter": "At least six measurements, complete positive volumes, unique days, day-zero baseline",
-        "selection_rule": (
-            "Largest quartet count across all cancers; cancer with most quartets; "
-            "ten lines ranked by minimum group point count, then minimum last day, then PDX ID"
-        ),
-        "combination": combo,
-        "treatment_labels": labels,
-        "cancer_type": cancer,
-        "eligible_quartets_in_cancer": winner["by_cancer"][cancer],
-        "selected_pdx_ids": lines,
-        "selected_lines": len(lines),
-        "selected_mouse_trajectories": len(lines) * 4,
-        "selected_measurements": len(selected),
-        "candidate_rankings": rankings,
-        "units": {"day": "days", "volume_mm3": "mm^3"},
-    }
-    return selected, metadata
+
+    def counts(rejected):
+        c = Counter(rejected)
+        return {r: c[r] for r in REASONS}
+
+    funnel = dict(
+        raw_rows=len(data),
+        all_series=len(entries),
+        series_removed=counts(err[0] for _, err in entries.values() if err),
+        eligible_series=len(groups),
+        candidate_definition="Observed combination arm in requested cancer",
+        candidate_quartets=len(candidates),
+        quartets_removed={
+            **counts(statuses.values()),
+            "incomplete_quartet": list(statuses.values()).count("incomplete_quartet"),
+        },
+        complete_quartets=len(eligible),
+        excluded_by_limit=len(eligible) - len(lines),
+        extra_without_day_zero=sum(audit(k, "no_day_zero") == "eligible" for k in candidates)
+        - len(eligible),
+        extra_min_four=sum(audit(k, "too_short") == "eligible" for k in candidates) - len(eligible),
+    )
+    highlights = {}
+    for line in HIGHLIGHTS:
+        tumors = sorted({t for i, t, _ in entries if i == line})
+        status = next(
+            (v for (i, t), v in statuses.items() if i == line),
+            "absent"
+            if not tumors
+            else "outside_cancer"
+            if not any(map(scope, tumors))
+            else "missing_combination",
+        )
+        if status == "eligible":
+            status = "selected" if line in lines else "coverage_limit"
+        slopes = {}
+        for arm, g in selected[(selected.pdx_id == line) & (selected.day > 40)].groupby(
+            "treatment"
+        ):
+            slopes[arm] = float(np.polyfit(g.day, g.volume_mm3, 1)[0]) if len(g) >= 2 else None
+        highlights[line] = dict(
+            in_source=bool(tumors),
+            tumors=tumors,
+            status=status,
+            slopes_after_day_40_mm3_per_day=slopes,
+        )
+    return selected, dict(
+        source_url=SOURCE_URL,
+        source_doi="10.1038/nm.3954",
+        source_sha256=SOURCE_SHA256,
+        source_rows=len(data),
+        combination=combination,
+        treatment_labels=labels,
+        cancer_type=cancer,
+        selection_rule="Rank complete quartets by minimum arm size, minimum last day, ID",
+        eligible_quartets_in_cancer=len(eligible),
+        selected_pdx_ids=lines,
+        selected_lines=len(lines),
+        selected_mouse_trajectories=4 * len(lines),
+        selected_measurements=len(selected),
+        candidate_rankings=rank_combinations(groups),
+        units={"day": "days", "volume_mm3": "mm^3"},
+        funnel=funnel,
+        highlight_lines=highlights,
+        data_quality_audit=quality(selected),
+    )
+
+
+def biomarker_counts(frame, lines):
+    result = {}
+    for gene in GENES:
+        records = frame[frame.gene == gene]
+        altered = set(records.loc[records.category.notna(), "pdx_id"]) & set(lines)
+        result[gene] = dict(
+            n_altered=len(altered),
+            n_profiled=len(altered),
+            n_missing=len(lines) - len(altered),
+            n_confirmed_wild_type=0,
+        )
+    return result
 
 
 def extract_selected_biomarkers(path: Path, pdx_ids: list[str]) -> pd.DataFrame:
@@ -204,8 +319,10 @@ def extract_selected_biomarkers(path: Path, pdx_ids: list[str]) -> pd.DataFrame:
     annotations = pd.read_excel(path, sheet_name="pdxe_mut_and_cn2", engine="openpyxl")
     required = {"Sample", "Gene", "Category", "Details"}
     if not required.issubset(annotations.columns):
-        raise ValueError(f"Biomarker sheet is missing {sorted(required - set(annotations.columns))}")
-    pathway_genes = {"PIK3CA", "PTEN", "AKT1", "ERBB2", "ERBB3"}
+        raise ValueError(
+            f"Biomarker sheet is missing {sorted(required - set(annotations.columns))}"
+        )
+    pathway_genes = GENES
     selected = annotations.loc[
         annotations["Sample"].isin(pdx_ids) & annotations["Gene"].isin(pathway_genes),
         ["Sample", "Gene", "Category", "Details"],
@@ -214,23 +331,56 @@ def extract_selected_biomarkers(path: Path, pdx_ids: list[str]) -> pd.DataFrame:
     return selected.sort_values(["pdx_id", "gene", "category"]).reset_index(drop=True)
 
 
-def main() -> None:
-    """Run the reproducible Part A extraction pipeline."""
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, help="Use a manually downloaded original XLSX")
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--cancer", choices=("BRCA", "GC", "ALL"))
+    parser.add_argument("--max-lines", type=int)
+    parser.add_argument("--combination", default=COMBO)
+    parser.add_argument("--output-tag")
+    parser.add_argument("--standard-cohorts", action="store_true")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    path = args.source if args.source else download_source()
-    if sha256(path) != SOURCE_SHA256:
-        raise ValueError("Source SHA-256 does not match the published workbook used here")
-    selected, metadata = prepare_data(load_source(path))
-    CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
-    selected.to_csv(CSV_PATH, index=False, float_format="%.6f")
-    SELECTION_PATH.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    biomarkers = extract_selected_biomarkers(path, metadata["selected_pdx_ids"])
-    biomarkers.to_csv(BIOMARKER_PATH, index=False)
-    LOGGER.info("Saved %s rows from %s PDX lines to %s", len(selected), metadata["selected_lines"], CSV_PATH)
-    LOGGER.info("Saved %s selected biomarker records to %s", len(biomarkers), BIOMARKER_PATH)
+    started = perf_counter()
+    path = download_source(args.source or RAW_PATH)
+    data = load_source(path)
+    inventory = series_inventory(data)
+    if args.standard_cohorts:
+        jobs = [
+            ("BRCA", MAX_LINES, "brca10"),
+            ("BRCA", None, "brca29"),
+            ("GC", None, "gc23"),
+            ("ALL", None, "all52"),
+        ]
+    elif args.cancer or args.output_tag or args.max_lines or args.combination != COMBO:
+        jobs = [
+            (
+                args.cancer or "BRCA",
+                args.max_lines,
+                args.output_tag or (args.cancer or "BRCA").lower(),
+            )
+        ]
+    else:
+        jobs = [("BRCA", MAX_LINES, None)]
+    annotations = extract_selected_biomarkers(path, data.pdx_id.unique().tolist())
+    for cancer, limit, tag in jobs:
+        if tag is not None and not re.fullmatch("[a-zA-Z0-9_-]+", tag):
+            parser.error("Invalid output tag")
+        selected, meta = prepare_data(data, cancer, limit, args.combination, inventory=inventory)
+        root = CSV_PATH.parent / (tag or "")
+        root.mkdir(parents=True, exist_ok=True)
+        selected.to_csv(root / CSV_PATH.name, index=False, float_format="%.6f")
+        ids = meta["selected_pdx_ids"]
+        bio = annotations[annotations.pdx_id.isin(ids)]
+        bio.to_csv(root / BIOMARKER_PATH.name, index=False)
+        meta["biomarkers"] = biomarker_counts(bio, ids)
+        meta["biomarker_note"] = (
+            "Alteration records only. No explicit negative profiles. Missing calls are unknown."
+        )
+        meta["provenance"] = provenance(tag or "brca10", SOURCE_SHA256, started)
+        (root / SELECTION_PATH.name).write_text(
+            json.dumps(meta, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        print(tag, len(ids), len(selected), bio.category.value_counts().to_dict())
 
 
 if __name__ == "__main__":

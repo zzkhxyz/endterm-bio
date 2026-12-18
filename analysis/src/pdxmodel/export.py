@@ -6,14 +6,15 @@ import argparse
 import json
 import logging
 from dataclasses import replace
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
 
 from pdxmodel.config import CONFIG
-from pdxmodel.data import ANALYSIS_ROOT, CSV_PATH
+from pdxmodel.data import ANALYSIS_ROOT, CSV_PATH, SOURCE_SHA256
 from pdxmodel.fit import run_fit
-from pdxmodel.model import Cohort, bliss_effect, combo_a_effect, parameter_names
+from pdxmodel.model import Cohort, bliss_effect, combo_a_effect, effect_diagnostics, parameter_names
 from pdxmodel.plots import (
     COLORS,
     plot_correlation,
@@ -22,6 +23,7 @@ from pdxmodel.plots import (
     plot_residuals,
     plot_sensitivity,
 )
+from pdxmodel.provenance import provenance
 from pdxmodel.sensitivity import local_sensitivity
 from pdxmodel.uncertainty import block_wild_bootstrap, jacobian_diagnostics, profile_likelihood
 
@@ -55,7 +57,10 @@ def add_summary(result: dict[str, object]) -> None:
         conclusion = "Synergy supported" if psi > 0 else "Antagonism supported"
     trajectories = result.get("trajectories", [])
     weighted = np.asarray([row["weighted_log_residual"] for row in trajectories], dtype=float)
-    capacities = np.asarray([value for key, value in parameters.items() if key.startswith("K1000_")])
+    capacities = np.asarray(
+        [value for key, value in parameters.items() if key.startswith("K1000_")]
+    )
+    result["effects"] = effect_diagnostics(e_a, e_b, psi)
     result["summary"] = {
         "conclusion": conclusion,
         "psi_point": psi,
@@ -66,10 +71,10 @@ def add_summary(result: dict[str, object]) -> None:
         "e_a_at_combo_dose": pair_a,
         "e_b": e_b,
         "bliss_effect": bliss_effect(pair_a, e_b, 0.0),
-        "fitted_combo_effect": bliss_effect(pair_a, e_b, psi),
+        "fitted_combo_effect": result["effects"]["E_AB"],
         "drug_a_kill_per_day": CONFIG.kill_ceiling_per_day * e_a,
         "drug_b_kill_per_day": CONFIG.kill_ceiling_per_day * e_b,
-        "fitted_combo_kill_per_day": CONFIG.kill_ceiling_per_day * bliss_effect(pair_a, e_b, psi),
+        "fitted_combo_kill_per_day": CONFIG.kill_ceiling_per_day * result["effects"]["E_AB"],
         "rmse_log_volume": float(np.sqrt(np.mean((weighted * CONFIG.sigma_log) ** 2))),
         "capacity_parameters_at_bound": int(
             np.count_nonzero(
@@ -100,22 +105,38 @@ def add_dose_sensitivity(result: dict[str, object], cohort: Cohort) -> None:
 
 def main() -> None:
     """Run the data-backed ODE analysis."""
+    started = perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fit-only", action="store_true", help="Skip slow uncertainty diagnostics")
-    mode.add_argument("--profiles-only", action="store_true", help="Recompute profiles, reuse saved bootstrap")
-    mode.add_argument("--dose-only", action="store_true", help="Recompute dose scenario, reuse saved diagnostics")
+    mode.add_argument(
+        "--profiles-only", action="store_true", help="Recompute profiles, reuse saved bootstrap"
+    )
+    mode.add_argument(
+        "--dose-only", action="store_true", help="Recompute dose scenario, reuse saved diagnostics"
+    )
+    parser.add_argument("--cohort", choices=("brca10", "brca29", "gc23", "all52"))
+    parser.add_argument("--multistart", type=int, default=1)
     args = parser.parse_args()
+    if args.cohort:
+        from pdxmodel.checkpoint import export_fit
+
+        if not args.fit_only:
+            parser.error("Tagged analysis requires --fit-only")
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+        export_fit(args.cohort, args.multistart)
+        return
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     cohort = Cohort.from_frame(pd.read_csv(CSV_PATH))
-    fit = run_fit(cohort, CONFIG)
+    fit = run_fit(cohort, CONFIG, multistart=args.multistart)
     if args.profiles_only:
         result = json.loads(RESULT_PATH.read_text(encoding="utf-8"))
         result["profile_likelihood"] = profile_likelihood(fit, cohort, CONFIG)
         add_summary(result)
         plot_profiles(result["profile_likelihood"], FIGURE_DIR)
         plot_fit(fit, cohort, FIGURE_DIR)
-        payload = json.dumps(result, indent=2) + "\n"
+        result["provenance"] = provenance("brca10", SOURCE_SHA256, started)
+        payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
         for path in (RESULT_PATH, WEB_DATA_PATH):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(payload, encoding="utf-8")
@@ -124,7 +145,8 @@ def main() -> None:
         result = json.loads(RESULT_PATH.read_text(encoding="utf-8"))
         add_dose_sensitivity(result, cohort)
         add_summary(result)
-        payload = json.dumps(result, indent=2) + "\n"
+        result["provenance"] = provenance("brca10", SOURCE_SHA256, started)
+        payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
         for path in (RESULT_PATH, WEB_DATA_PATH):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(payload, encoding="utf-8")
@@ -148,9 +170,13 @@ def main() -> None:
     result: dict[str, object] = {
         "growth_model": fit.growth,
         "control_growth_comparison": fit.control_comparison,
-        "parameters": dict(zip(parameter_names(cohort.lines), fit.parameters.tolist(), strict=True)),
+        "parameters": dict(
+            zip(parameter_names(cohort.lines, fit.growth), fit.parameters.tolist(), strict=True)
+        ),
         "bliss_null_parameters": dict(
-            zip(parameter_names(cohort.lines), fit.null_parameters.tolist(), strict=True)
+            zip(
+                parameter_names(cohort.lines, fit.growth), fit.null_parameters.tolist(), strict=True
+            )
         ),
         "metrics": fit.metrics,
         "jacobian_uncertainty": covariance,
@@ -158,6 +184,7 @@ def main() -> None:
         "trajectories": trajectories,
         "treatment_colors": COLORS,
         "fixed_assumptions": {
+            "clip_combo": CONFIG.clip_combo,
             "sigma_log": CONFIG.sigma_log,
             "kill_ceiling_per_day": CONFIG.kill_ceiling_per_day,
             "mutation_per_day": CONFIG.mutation_per_day,
@@ -172,11 +199,12 @@ def main() -> None:
         add_dose_sensitivity(result, cohort)
         plot_fit(fit, cohort, FIGURE_DIR)
         plot_residuals(fit, cohort, FIGURE_DIR)
-        plot_correlation(covariance["correlation_matrix"], cohort, FIGURE_DIR)
+        plot_correlation(covariance["correlation_matrix"], cohort, FIGURE_DIR, fit.growth)
         plot_sensitivity(sensitivity, FIGURE_DIR)
         plot_profiles(result["profile_likelihood"], FIGURE_DIR)
     add_summary(result)
-    payload = json.dumps(result, indent=2) + "\n"
+    result["provenance"] = provenance("brca10", SOURCE_SHA256, started)
+    payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
     for path in (RESULT_PATH, WEB_DATA_PATH):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(payload, encoding="utf-8")

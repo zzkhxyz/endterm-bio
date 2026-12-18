@@ -17,7 +17,28 @@ export interface Profile {
   ci_touches_grid_edge: boolean;
 }
 
-export interface ResultData {
+export type Growth = "logistic" | "gompertz" | "exponential";
+
+export interface CohortFit {
+  parameters: Record<string, number>;
+  metrics: Record<string, number>;
+  effects: Record<"e_A" | "e_B" | "e_Ac" | "eAc_eB" | "bliss_term" | "psi_eAc_eB" | "psi" | "E_AB" | "raw_E_AB" | "kill_per_day", number>;
+  bounds: Record<string, "lower" | "upper" | "interior">;
+  starts: { success: boolean; status: number; cost: number; nfev: number; gradient_norm: number; psi: number }[];
+  psi_range: number;
+  converged: boolean;
+}
+
+export interface FitCheckpoint {
+  growth_model: Growth;
+  joint_winner: Growth;
+  joint_growth_comparison: Record<Growth, CohortFit>;
+  identifiability_diagnostics: Record<string, CohortFit>;
+  provenance: { git_commit: string | null; cohort_tag: string; source_sha256: string; seed: number;
+    python_version: string; timestamp_utc: string; package_versions: Record<string,string>; wall_time_sec: number };
+}
+
+export interface ResultData extends Partial<FitCheckpoint> {
   parameters: Record<string, number>;
   trajectories: Point[];
   treatment_colors: Record<Arm, string>;
@@ -43,6 +64,7 @@ export interface ResultData {
     equal_dose_delta_bic_bliss_minus_full: number;
   };
   fixed_assumptions: {
+    clip_combo?: boolean;
     sigma_log: number;
     kill_ceiling_per_day: number;
     mutation_per_day: number;
@@ -71,13 +93,17 @@ export function simulate(
   fixed: ResultData["fixed_assumptions"],
   arm: Arm,
   horizon = 84,
+  law: Growth = "logistic",
 ): { day: number; volume: number }[] {
   const odds = effects.a / Math.max(1e-6, 1 - effects.a);
   const aCombo = (fixed.combo_a_dose_ratio * odds) / (1 + fixed.combo_a_dose_ratio * odds);
-  const exposure = arm === "control" ? 0 : arm === "A" ? effects.a : arm === "B" ? effects.b
+  const raw = arm === "control" ? 0 : arm === "A" ? effects.a : arm === "B" ? effects.b
     : aCombo + effects.b - aCombo * effects.b + effects.psi * aCombo * effects.b;
+  const exposure = arm === "A+B" && fixed.clip_combo !== false ? Math.min(1, Math.max(0, raw)) : raw;
   const deriv = ([s, resistant]: State): State => {
-    const growth = r * (1 - (s + resistant) / capacity);
+    const total = Math.max(1e-12, s + resistant);
+    const growth = law === "exponential" ? r : law === "gompertz"
+      ? r * Math.log(capacity / total) : r * (1 - total / capacity);
     return [
       (growth - fixed.kill_ceiling_per_day * exposure - fixed.mutation_per_day) * s,
       (growth - fixed.resistant_kill_fraction * fixed.kill_ceiling_per_day * exposure) * resistant

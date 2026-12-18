@@ -42,10 +42,38 @@ def _save(fig: plt.Figure, out_dir: Path, stem: str) -> None:
     svg_path = out_dir / f"{stem}.svg"
     fig.savefig(svg_path, bbox_inches="tight")
     svg_path.write_text(
-        "\n".join(line.rstrip() for line in svg_path.read_text(encoding="utf-8").splitlines()) + "\n",
+        "\n".join(line.rstrip() for line in svg_path.read_text(encoding="utf-8").splitlines())
+        + "\n",
         encoding="utf-8",
     )
     plt.close(fig)
+
+
+def plot_highlights(cohort, predicted, out_dir):
+    """Show all available arms of the Gao cases also discussed by Yavuz et al."""
+    from pdxmodel.data import HIGHLIGHTS
+
+    _style()
+    frame = cohort.frame.assign(prediction=predicted)
+    ids = [k for k in HIGHLIGHTS if k in cohort.lines]
+    if not ids:
+        return
+    fig, axes = plt.subplots(
+        len(ids), 1, squeeze=False, figsize=(7, 4 * len(ids)), layout="constrained"
+    )
+    for line, ax in zip(ids, axes[:, 0], strict=True):
+        for arm in ARM_ORDER:
+            part = frame[(frame.pdx_id == line) & (frame.treatment == arm)]
+            ax.scatter(part.day, part.volume_mm3, s=18, color=COLORS[arm])
+            ax.plot(part.day, part.prediction, color=COLORS[arm], label=arm)
+        ax.axvline(40, color="#777777", linestyle=":", linewidth=1)
+        ax.set(
+            title=f"{line}  |  Gao et al.  |  measured points and fitted curves",
+            xlabel="Day",
+            ylabel="Volume (mm³)",
+        )
+        ax.legend(frameon=False)
+    _save(fig, out_dir, "highlight_cases")
 
 
 def plot_fit(fit: FitResult, cohort: Cohort, out_dir: Path) -> None:
@@ -67,7 +95,9 @@ def plot_fit(fit: FitResult, cohort: Cohort, out_dir: Path) -> None:
         ax.grid(alpha=0.12)
     handles, labels = axes.flat[0].get_legend_handles_labels()
     fig.suptitle("Model versus observed PDX tumor volumes", y=0.998, size=17, weight="bold")
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.982), ncol=4, frameon=False)
+    fig.legend(
+        handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.982), ncol=4, frameon=False
+    )
     fig.tight_layout(rect=(0, 0, 1, 0.955))
     _save(fig, out_dir, "model_vs_data")
 
@@ -80,7 +110,9 @@ def plot_residuals(fit: FitResult, cohort: Cohort, out_dir: Path) -> None:
     axes[0].scatter(cohort.days, residual, alpha=0.45, s=14, color="#0071e3")
     axes[0].set(xlabel="Day", ylabel="Weighted log residual", title="Residual versus time")
     axes[1].scatter(np.log(fit.predicted), residual, alpha=0.45, s=14, color="#ff375f")
-    axes[1].set(xlabel="Log fitted volume", ylabel="Weighted log residual", title="Residual versus fit")
+    axes[1].set(
+        xlabel="Log fitted volume", ylabel="Weighted log residual", title="Residual versus fit"
+    )
     stats.probplot(residual, dist="norm", plot=axes[2])
     axes[2].set_title("Normal QQ plot")
     for ax in axes[:2]:
@@ -90,10 +122,12 @@ def plot_residuals(fit: FitResult, cohort: Cohort, out_dir: Path) -> None:
     _save(fig, out_dir, "residuals")
 
 
-def plot_correlation(correlation: list[list[float]], cohort: Cohort, out_dir: Path) -> None:
+def plot_correlation(
+    correlation: list[list[float]], cohort: Cohort, out_dir: Path, growth="logistic"
+) -> None:
     """Heatmap of the Jacobian covariance correlation matrix."""
     _style()
-    names = parameter_names(cohort.lines)
+    names = parameter_names(cohort.lines, growth)
     fig, ax = plt.subplots(figsize=(10, 9))
     image = ax.imshow(correlation, cmap="coolwarm", vmin=-1, vmax=1)
     ax.set_xticks(range(len(names)), names, rotation=90, fontsize=7)
@@ -107,7 +141,9 @@ def plot_correlation(correlation: list[list[float]], cohort: Cohort, out_dir: Pa
 def plot_sensitivity(sensitivity: list[dict[str, float | str]], out_dir: Path) -> None:
     """Tornado chart for final A+B volume sensitivity."""
     _style()
-    ordered = sorted(sensitivity, key=lambda row: abs(float(row["normalized_terminal_sensitivity"])))
+    ordered = sorted(
+        sensitivity, key=lambda row: abs(float(row["normalized_terminal_sensitivity"]))
+    )
     names = [str(row["parameter"]) for row in ordered]
     values = [float(row["normalized_terminal_sensitivity"]) for row in ordered]
     fig, ax = plt.subplots(figsize=(9, 8))

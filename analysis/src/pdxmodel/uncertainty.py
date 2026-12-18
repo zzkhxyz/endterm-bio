@@ -24,7 +24,7 @@ def jacobian_diagnostics(fit: FitResult, cohort: Cohort) -> dict[str, object]:
     covariance = np.linalg.pinv(jac.T @ jac) * scale
     standard_error = np.sqrt(np.maximum(np.diag(covariance), 0.0))
     threshold = norm.ppf(0.975)
-    names = parameter_names(cohort.lines)
+    names = parameter_names(cohort.lines, fit.growth)
     denominator = np.outer(standard_error, standard_error)
     correlation = np.divide(covariance, denominator, out=np.zeros_like(covariance), where=denominator > 0)
     return {
@@ -50,7 +50,7 @@ def block_wild_bootstrap(
     raw_log_residual = np.log(cohort.observed) - fitted_log
     raw_log_residual = raw_log_residual.copy()
     raw_log_residual[cohort.days == 0] = 0.0
-    lower, upper = parameter_bounds(cohort.n_lines, config)
+    lower, upper = parameter_bounds(cohort.n_lines, config, fit.growth)
     samples: list[FloatArray] = []
     failures = 0
     for replicate in range(config.bootstrap_replicates):
@@ -79,7 +79,7 @@ def block_wild_bootstrap(
         if (replicate + 1) % 25 == 0:
             LOGGER.info("Bootstrap %s/%s", replicate + 1, config.bootstrap_replicates)
     matrix = np.asarray(samples)
-    names = parameter_names(cohort.lines)
+    names = parameter_names(cohort.lines, fit.growth)
     intervals = np.quantile(matrix, [0.025, 0.975], axis=0)
     return {
         "method": "trajectory-block wild bootstrap on log residuals, day-zero baseline fixed",
@@ -100,10 +100,10 @@ def profile_likelihood(
     config: ModelConfig = CONFIG,
 ) -> dict[str, object]:
     """Refit every nuisance parameter at each fixed effect/ψ grid value."""
-    lower, upper = parameter_bounds(cohort.n_lines, config)
+    lower, upper = parameter_bounds(cohort.n_lines, config, fit.growth)
     baseline_sse = float(np.sum(fit.residuals**2))
     threshold = float(chi2.ppf(0.95, 1))
-    names = parameter_names(cohort.lines)
+    names = parameter_names(cohort.lines, fit.growth)
     variance_scale = baseline_sse / (len(fit.residuals) - len(fit.parameters))
     covariance = np.linalg.pinv(fit.jacobian.T @ fit.jacobian) * variance_scale
     standard_errors = np.sqrt(np.maximum(np.diag(covariance), 0.0))

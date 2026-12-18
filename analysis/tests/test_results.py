@@ -18,3 +18,43 @@ def test_results_are_source_aligned_and_shared_with_web() -> None:
     assert result["metrics"]["n_observations"] == selection["selected_measurements"]
     assert result["bootstrap_uncertainty"]["completed_replicates"] >= 200
     assert {"e_A", "e_B", "psi"} <= set(result["profile_likelihood"])
+
+
+def test_tagged_fits():
+    for tag in ("brca10", "brca29", "gc23"):
+        result = json.loads((ROOT / f"web/public/data/cohorts/{tag}.json").read_text())
+        json.dumps(result, allow_nan=False)
+        assert result["provenance"]["cohort_tag"] == tag
+        assert set(result["joint_growth_comparison"]) == {"gompertz", "logistic", "exponential"}
+        for row in result["joint_growth_comparison"].values():
+            assert row["metrics"]["n_parameters_full"] == len(row["parameters"])
+            assert row["metrics"]["lrt_mle_sigma_p"] <= 1
+            assert row["effects"]["E_AB"] <= 1
+            assert len(row["starts"]) == 5 and all(s["success"] for s in row["starts"])
+            assert row["null_fit"]["success"]
+            assert row["metrics"]["sse_log"] <= row["metrics"]["null_sse_log"]
+        assert result["growth_model"] == min(
+            result["control_growth_comparison"],
+            key=lambda law: result["control_growth_comparison"][law]["aicc"],
+        )
+        assert result["joint_winner"] == min(
+            result["joint_growth_comparison"],
+            key=lambda law: result["joint_growth_comparison"][law]["metrics"]["full_aicc_mle"],
+        )
+        assert not result["identifiability_diagnostics"]["unclipped"]["clip_combo"]
+        assert {
+            "git_commit",
+            "source_sha256",
+            "seed",
+            "timestamp_utc",
+            "python_version",
+            "package_versions",
+            "wall_time_sec",
+        } <= result["provenance"].keys()
+
+
+def test_audit_macros():
+    from pdxmodel.checkpoint import effect_macros
+
+    fit = json.loads((ROOT / "web/public/data/cohorts/brca10.json").read_text())
+    assert (ROOT / "report/results_macros.tex").read_text() == effect_macros(fit)
