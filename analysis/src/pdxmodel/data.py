@@ -124,6 +124,53 @@ REASONS = (
 )
 
 
+def volume_flags(volumes):
+    v = np.asarray(volumes, dtype=float)
+    return dict(zero=bool((v == 0).any()), negative=bool((v < 0).any()))
+
+
+def nonpositive_audit(entries, labels, statuses):
+    records = []
+    for (line, tumor, arm), (part, errors) in entries.items():
+        if "nonpositive_volume" not in errors:
+            continue
+        records.append(
+            dict(
+                line=line,
+                tumor=tumor,
+                arm=labels.get(arm, "other"),
+                **volume_flags(part.volume_mm3),
+                zero_points=int((part.volume_mm3 == 0).sum()),
+                negative_points=int((part.volume_mm3 < 0).sum()),
+            )
+        )
+
+    def count(rows):
+        return dict(
+            series=len(rows),
+            **{
+                k: sum(r[k] for r in rows)
+                for k in ("zero", "negative", "zero_points", "negative_points")
+            },
+        )
+
+    def split(rows):
+        return {a: count([r for r in rows if r["arm"] == a]) for a in (*labels.values(), "other")}
+
+    dropped = [
+        r
+        for r in records
+        if r["arm"] != "other" and statuses.get((r["line"], r["tumor"])) == "nonpositive_volume"
+    ]
+    return {
+        "global": count(records),
+        "global_by_arm": split(records),
+        "excluded_quartets": len({r["line"] for r in dropped}),
+        "excluded_by_arm": split(dropped),
+        "excluded_series": dropped,
+    }
+
+
 def failures(group):
     day = group.day
     flags = (
@@ -182,7 +229,15 @@ def quality(selected):
     )
 
 
-def prepare_data(data, cancer="BRCA", max_lines=MAX_LINES, combination=COMBO, *, inventory=None):
+def prepare_data(
+    data,
+    cancer="BRCA",
+    max_lines=MAX_LINES,
+    combination=COMBO,
+    *,
+    inventory=None,
+    min_points=MIN_POINTS,
+):
     """First failure by series and by candidate line, without conditioning on response."""
     if max_lines is not None and max_lines < 1:
         raise ValueError("max_lines must be positive")
@@ -193,6 +248,13 @@ def prepare_data(data, cancer="BRCA", max_lines=MAX_LINES, combination=COMBO, *,
         zip(["untreated", *agents, combination], ["control", "A", "B", "A+B"], strict=True)
     )
     entries = series_inventory(data) if inventory is None else inventory
+    if min_points == 4:
+        entries = {
+            key: (g, [e for e in errors if e != "too_short" or len(g) < 4])
+            for key, (g, errors) in entries.items()
+        }
+    elif min_points != MIN_POINTS:
+        raise ValueError("Only prespecified thresholds allowed")
     groups = {k: g for k, (g, errors) in entries.items() if not errors}
 
     def scope(t):
@@ -267,15 +329,18 @@ def prepare_data(data, cancer="BRCA", max_lines=MAX_LINES, combination=COMBO, *,
         )
         if status == "eligible":
             status = "selected" if line in lines else "coverage_limit"
+        windows = {}
         slopes = {}
         for arm, g in selected[(selected.pdx_id == line) & (selected.day > 40)].groupby(
             "treatment"
         ):
+            windows[arm] = [float(g.day.min()), float(g.day.max()), len(g)]
             slopes[arm] = float(np.polyfit(g.day, g.volume_mm3, 1)[0]) if len(g) >= 2 else None
         highlights[line] = dict(
             in_source=bool(tumors),
             tumors=tumors,
             status=status,
+            slope_windows_min_max_n=windows,
             slopes_after_day_40_mm3_per_day=slopes,
         )
     return selected, dict(
@@ -296,7 +361,11 @@ def prepare_data(data, cancer="BRCA", max_lines=MAX_LINES, combination=COMBO, *,
         units={"day": "days", "volume_mm3": "mm^3"},
         funnel=funnel,
         highlight_lines=highlights,
-        data_quality_audit=quality(selected),
+        min_points=min_points,
+        data_quality_audit={
+            **quality(selected),
+            "nonpositive": nonpositive_audit(entries, labels, statuses),
+        },
     )
 
 
@@ -338,6 +407,7 @@ def main():
     parser.add_argument("--max-lines", type=int)
     parser.add_argument("--combination", default=COMBO)
     parser.add_argument("--output-tag")
+    parser.add_argument("--min-points", type=int, choices=(4, MIN_POINTS), default=MIN_POINTS)
     parser.add_argument("--standard-cohorts", action="store_true")
     args = parser.parse_args()
     started = perf_counter()
@@ -350,8 +420,16 @@ def main():
             ("BRCA", None, "brca29"),
             ("GC", None, "gc23"),
             ("ALL", None, "all52"),
+            ("BRCA", None, "brca37"),
+            ("GC", None, "gc25"),
         ]
-    elif args.cancer or args.output_tag or args.max_lines or args.combination != COMBO:
+    elif (
+        args.min_points != MIN_POINTS
+        or args.cancer
+        or args.output_tag
+        or args.max_lines
+        or args.combination != COMBO
+    ):
         jobs = [
             (
                 args.cancer or "BRCA",
@@ -365,7 +443,14 @@ def main():
     for cancer, limit, tag in jobs:
         if tag is not None and not re.fullmatch("[a-zA-Z0-9_-]+", tag):
             parser.error("Invalid output tag")
-        selected, meta = prepare_data(data, cancer, limit, args.combination, inventory=inventory)
+        threshold = (
+            (4 if tag in ("brca37", "gc25") else MIN_POINTS)
+            if args.standard_cohorts
+            else args.min_points
+        )
+        selected, meta = prepare_data(
+            data, cancer, limit, args.combination, inventory=inventory, min_points=threshold
+        )
         root = CSV_PATH.parent / (tag or "")
         root.mkdir(parents=True, exist_ok=True)
         selected.to_csv(root / CSV_PATH.name, index=False, float_format="%.6f")

@@ -12,6 +12,17 @@ class ModelConfig:
     wide_interaction: tuple[float, float] = (-1.0, 200.0)
     bound_tolerance: float = 1e-5
     start_radius: float = 0.25
+    alpha_grid: tuple[float, ...] = (0.30, *(i / 100 for i in range(40, 101, 5)), 1.20)
+    oat: tuple[tuple[str, tuple[float, ...]], ...] = (
+        ("kill_ceiling_per_day", (0.125, 0.25, 0.50)),
+        ("mutation_per_day", (0.0001, 0.001, 0.01)),
+        ("resistant_kill_fraction", (0.01, 0.05, 0.20)),
+        ("initial_resistant_fraction", (0.005, 0.02, 0.10)),
+        ("sigma_log", (0.10, 0.15, 0.25)),
+    )
+    horizon_fraction: float = 0.65
+    folds: int = 5
+    alpha_level: float = 0.05
     growth_laws: tuple[str, ...] = ("gompertz", "logistic", "exponential")
     seed: int = 42
     sigma_log: float = 0.15

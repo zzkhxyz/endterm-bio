@@ -115,9 +115,28 @@ def main() -> None:
     mode.add_argument(
         "--dose-only", action="store_true", help="Recompute dose scenario, reuse saved diagnostics"
     )
-    parser.add_argument("--cohort", choices=("brca10", "brca29", "gc23", "all52"))
+    parser.add_argument("--cohort", choices=("brca10", "brca29", "gc23", "all52", "brca37", "gc25"))
     parser.add_argument("--multistart", type=int, default=1)
+    parser.add_argument("--workers", type=int, default=1)
+    for section in (
+        "sweep",
+        "baselines",
+        "lolo",
+        "assumptions",
+        "cv",
+        "bootstrap",
+        "power",
+        "diagnostics",
+    ):
+        mode.add_argument(
+            "--" + section + "-only", action="store_const", dest="section", const=section
+        )
     args = parser.parse_args()
+    if args.section:
+        from pdxmodel.validation import run_section
+
+        run_section(args.cohort or "brca10", args.section, args.workers)
+        return
     if args.cohort:
         from pdxmodel.checkpoint import export_fit
 

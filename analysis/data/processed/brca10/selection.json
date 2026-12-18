@@ -293,6 +293,7 @@
         "BRCA"
       ],
       "status": "nonpositive_volume",
+      "slope_windows_min_max_n": {},
       "slopes_after_day_40_mm3_per_day": {}
     },
     "X-3078": {
@@ -301,6 +302,7 @@
         "BRCA"
       ],
       "status": "coverage_limit",
+      "slope_windows_min_max_n": {},
       "slopes_after_day_40_mm3_per_day": {}
     },
     "X-1828": {
@@ -309,9 +311,11 @@
         "BRCA"
       ],
       "status": "too_short",
+      "slope_windows_min_max_n": {},
       "slopes_after_day_40_mm3_per_day": {}
     }
   },
+  "min_points": 6,
   "data_quality_audit": {
     "baseline": {
       "A": {
@@ -530,7 +534,111 @@
         "overlap_end": 39.0
       }
     },
-    "points_in_common_window": 214
+    "points_in_common_window": 214,
+    "nonpositive": {
+      "global": {
+        "series": 134,
+        "zero": 134,
+        "negative": 0,
+        "zero_points": 2255,
+        "negative_points": 0
+      },
+      "global_by_arm": {
+        "control": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 13,
+          "negative_points": 0
+        },
+        "A": {
+          "series": 3,
+          "zero": 3,
+          "negative": 0,
+          "zero_points": 50,
+          "negative_points": 0
+        },
+        "B": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 1,
+          "negative_points": 0
+        },
+        "A+B": {
+          "series": 5,
+          "zero": 5,
+          "negative": 0,
+          "zero_points": 43,
+          "negative_points": 0
+        },
+        "other": {
+          "series": 124,
+          "zero": 124,
+          "negative": 0,
+          "zero_points": 2148,
+          "negative_points": 0
+        }
+      },
+      "excluded_quartets": 2,
+      "excluded_by_arm": {
+        "control": {
+          "series": 0,
+          "zero": 0,
+          "negative": 0,
+          "zero_points": 0,
+          "negative_points": 0
+        },
+        "A": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 10,
+          "negative_points": 0
+        },
+        "B": {
+          "series": 0,
+          "zero": 0,
+          "negative": 0,
+          "zero_points": 0,
+          "negative_points": 0
+        },
+        "A+B": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 5,
+          "negative_points": 0
+        },
+        "other": {
+          "series": 0,
+          "zero": 0,
+          "negative": 0,
+          "zero_points": 0,
+          "negative_points": 0
+        }
+      },
+      "excluded_series": [
+        {
+          "line": "X-3077",
+          "tumor": "BRCA",
+          "arm": "A+B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 5,
+          "negative_points": 0
+        },
+        {
+          "line": "X-4567",
+          "tumor": "BRCA",
+          "arm": "A",
+          "zero": true,
+          "negative": false,
+          "zero_points": 10,
+          "negative_points": 0
+        }
+      ]
+    }
   },
   "biomarkers": {
     "PIK3CA": {
@@ -590,11 +698,11 @@
   },
   "biomarker_note": "Alteration records only. No explicit negative profiles. Missing calls are unknown.",
   "provenance": {
-    "git_commit": "e63ca67374767b5dab863698d164f240877ff348",
+    "git_commit": "1550154054e6dd3c1b4b785ce1c05163facbb3f4",
     "source_sha256": "c4b9a6903a4d1f76e3ddca4199039776d56bb99970aa5b7abe4f3abd732a0c6d",
     "cohort_tag": "brca10",
     "seed": 42,
-    "timestamp_utc": "2026-12-18T09:50:21.735168+00:00",
+    "timestamp_utc": "2026-12-18T10:03:15.447642+00:00",
     "python_version": "3.13.9",
     "package_versions": {
       "numpy": "2.5.5",
@@ -602,6 +710,6 @@
       "pandas": "3.0.1",
       "openpyxl": "3.1.5"
     },
-    "wall_time_sec": 58.00598169997102
+    "wall_time_sec": 18.206953799992334
   }
 }
