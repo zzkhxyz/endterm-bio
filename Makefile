@@ -48,3 +48,14 @@ zip:
 	$(PYTHON) -m pdxmodel.deliverables zip
 
 all: setup data-all validation compare report web-data web-build zip
+
+.PHONY: nirs precision
+precision:
+	$(PYTHON) -m pdxmodel.precision
+	$(PYTHON) -m pdxmodel.publication
+
+nirs:
+	$(PYTHON) report/nirs_tables.py
+	$(PYTHON) report/nirs_refs.py
+	$(PYTHON) -c "from pdxmodel.texcompile import tectonic_binary; import subprocess; subprocess.run([str(tectonic_binary()), 'nirs_report.tex', '--keep-logs'], cwd='report', check=True)"
+	$(PYTHON) report/nirs_docs.py

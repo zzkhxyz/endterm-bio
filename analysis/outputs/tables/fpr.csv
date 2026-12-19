@@ -1,0 +1,2 @@
+M,n,psi_true,completed,seed,first_id,stride,includes_original,fixed,mle,f,empirical,ci95.fixed,ci95.mle,ci95.f,ci95.empirical,counts.fixed,counts.mle,counts.f,counts.empirical
+29,1,0,200,42,30,60,20,0.5,0.03,0.03,0.365,"[0.43136085960389187, 0.5686391403961082]","[0.013820314340111339, 0.06389429245451923]","[0.013820314340111339, 0.06389429245451923]","[0.301405264649268, 0.433682973472594]",100,6,6,73

@@ -37,6 +37,7 @@ def test_packaged_sources():
         "analysis/src/pdxmodel/simulation.py",
     } <= names
     assert not any("superpowers" in s or s.endswith((".zip", ".xlsx")) for s in names)
+    assert not any("nirs_submission" in s or s.endswith(".docx") or "nirs_meta" in s for s in names)
     if (ROOT / "submission.zip").exists():
         with ZipFile(ROOT / "submission.zip") as z:
             assert set(z.namelist()) == names and z.testzip() is None

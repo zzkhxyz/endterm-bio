@@ -119,6 +119,18 @@ def render_macros(results, rows, relaxed):
         SourceHash=SOURCE_SHA256,
     )
 
+    if high := power.get("fpr_high_precision"):
+        macros["PrecisionN"] = high["completed"]
+        for k, label in (
+            ("fixed", "Fixed"),
+            ("mle", "MLE"),
+            ("f", "Ftest"),
+            ("empirical", "Empirical"),
+        ):
+            macros["Reject" + label] = high["counts"][k]
+            macros["Rate" + label] = f"{100 * high[k]:.1f}"
+            macros["Wilson" + label] = ", ".join(f"{100 * x:.2f}" for x in high["ci95"][k])
+
     def table(key, lines):
         macros[key] = "\n".join(" & ".join(str(x) for x in fields) + r"\\" for fields in lines)
 
@@ -250,6 +262,8 @@ def publish():
     relaxed = [inputs(tag)[1] for tag in ("brca37", "gc25")]
     power = results["brca29"]["power_analysis"]
     pd.json_normalize(power["rows"]).to_csv(TABLES / "power.csv", index=False)
+    if "fpr_high_precision" in power:
+        pd.json_normalize([power["fpr_high_precision"]]).to_csv(TABLES / "fpr.csv", index=False)
     for tag, r in results.items():
         r["validation_gc"] = rows[1]
         if tag != "brca29":
