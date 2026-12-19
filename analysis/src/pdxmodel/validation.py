@@ -367,3 +367,41 @@ def cv(tag, c, result, workers):
         cohort={k: aggregate(folds, k) for k in ("free", "null")},
     )
     save(tag, result, "cv_metrics", value, t)
+
+
+def recycled(fn, args, workers):
+    """Bound native solver memory on Windows and keep the input order."""
+    for i in range(0, len(args), 6 * workers):
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            yield from pool.map(fn, args[i : i + 6 * workers])
+
+
+def benchmark(fn, tasks, workers, seed, cache=None):
+    args = list(zip(tasks, np.random.SeedSequence(seed).spawn(len(tasks)), strict=True))
+    t = perf_counter()
+    n = min(5, len(tasks))
+
+    def compute(items):
+        if workers == 1 and len(tasks) < 5:
+            return map(fn, items)
+        return recycled(fn, items, workers)
+
+    first = list(compute(args[:n]))
+    elapsed = perf_counter() - t
+    bench = dict(
+        n=n, seconds=elapsed, estimated_total_sec=len(tasks) * elapsed / n, workers=workers
+    )
+    print(fn.__name__, bench, flush=True)
+    if cache is None:
+        return first + list(compute(args[n:])), bench
+    cache.parent.mkdir(exist_ok=True, parents=True)
+    done = json.loads(cache.read_text()) if cache.exists() else []
+    rows = [v.tolist() if v is not None else None for v in first] + done[n:]
+    for v in compute(args[len(rows) :]):
+        rows.append(v.tolist() if v is not None else None)
+        tmp = cache.with_suffix(".tmp")
+        tmp.write_text(json.dumps(rows))
+        tmp.replace(cache)
+        if len(rows) % 25 == 0:
+            print("bootstrap", len(rows), flush=True)
+    return rows, bench

@@ -40,6 +40,10 @@ class ModelConfig:
     de_popsize: int = 8
     de_maxiter: int = 30
     de_tol: float = 0.01
+    power_lines: tuple[int, ...] = (10, 20, 29, 40)
+    power_mice: tuple[int, ...] = (1, 3, 5)
+    power_psi: tuple[float, ...] = (0.0, 2.0, 5.0, 10.0)
+    power_replicates: int = 20
     bootstrap_replicates: int = 200
     profile_grid_points: int = 17
 
