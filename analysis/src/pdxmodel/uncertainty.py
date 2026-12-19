@@ -11,7 +11,7 @@ from scipy.stats import chi2, norm
 
 from pdxmodel.config import CONFIG, ModelConfig
 from pdxmodel.fit import FitResult, residuals
-from pdxmodel.model import Cohort, parameter_bounds, parameter_names, solve_cohort
+from pdxmodel.model import Cohort, parameter_bounds, parameter_names
 
 LOGGER = logging.getLogger(__name__)
 FloatArray = NDArray[np.float64]
@@ -24,9 +24,11 @@ def jacobian_diagnostics(fit: FitResult, cohort: Cohort) -> dict[str, object]:
     covariance = np.linalg.pinv(jac.T @ jac) * scale
     standard_error = np.sqrt(np.maximum(np.diag(covariance), 0.0))
     threshold = norm.ppf(0.975)
-    names = parameter_names(cohort.lines)
+    names = parameter_names(cohort.lines, fit.growth)
     denominator = np.outer(standard_error, standard_error)
-    correlation = np.divide(covariance, denominator, out=np.zeros_like(covariance), where=denominator > 0)
+    correlation = np.divide(
+        covariance, denominator, out=np.zeros_like(covariance), where=denominator > 0
+    )
     return {
         "ci95": {
             name: [float(value - threshold * error), float(value + threshold * error)]
@@ -39,59 +41,58 @@ def jacobian_diagnostics(fit: FitResult, cohort: Cohort) -> dict[str, object]:
     }
 
 
-def block_wild_bootstrap(
-    fit: FitResult,
-    cohort: Cohort,
-    config: ModelConfig = CONFIG,
-) -> dict[str, object]:
-    """Flip whole-trajectory log residuals and refit ≥200 times."""
-    rng = np.random.default_rng(config.seed + 1)
-    fitted_log = np.log(fit.predicted)
-    raw_log_residual = np.log(cohort.observed) - fitted_log
-    raw_log_residual = raw_log_residual.copy()
-    raw_log_residual[cohort.days == 0] = 0.0
-    lower, upper = parameter_bounds(cohort.n_lines, config)
-    samples: list[FloatArray] = []
-    failures = 0
-    for replicate in range(config.bootstrap_replicates):
-        signs = rng.choice([-1.0, 1.0], size=len(cohort.line_index))
-        target_log = fitted_log + signs[cohort.obs_series_index] * raw_log_residual
+def wild_job(arg):
+    from dataclasses import replace
+    from pdxmodel.fit import fit_joint
+    import gc
 
-        def objective(parameters: FloatArray) -> FloatArray:
-            prediction = solve_cohort(parameters, cohort, fit.growth, config)
-            return (np.log(prediction) - target_log) / config.sigma_log
+    gc.collect()
+    (c, law, x, fitted, cfg), seed = arg
+    rng = np.random.default_rng(seed)
+    diff = np.where(c.days == 0, 0.0, np.log(c.observed) - fitted)
+    signs = rng.choice([-1.0, 1.0], len(c.line_index))
+    sim = replace(c, observed=np.exp(fitted + diff * signs[c.obs_series_index]))
+    try:
+        return fit_joint(sim, law, None, cfg, warm=x)[0]
+    except (RuntimeError, ValueError):
+        return None
 
-        try:
-            result = least_squares(
-                objective,
-                fit.parameters,
-                bounds=(lower, upper),
-                method="trf",
-                x_scale="jac",
-                max_nfev=150,
-            )
-        except RuntimeError:
-            failures += 1
-            continue
-        if not result.success:
-            failures += 1
-        samples.append(result.x)
-        if (replicate + 1) % 25 == 0:
-            LOGGER.info("Bootstrap %s/%s", replicate + 1, config.bootstrap_replicates)
-    matrix = np.asarray(samples)
-    names = parameter_names(cohort.lines)
-    intervals = np.quantile(matrix, [0.025, 0.975], axis=0)
-    return {
-        "method": "trajectory-block wild bootstrap on log residuals, day-zero baseline fixed",
-        "requested_replicates": config.bootstrap_replicates,
-        "completed_replicates": len(matrix),
-        "nonconverged_or_failed": failures,
-        "ci95": {
-            name: [float(intervals[0, index]), float(intervals[1, index])]
-            for index, name in enumerate(names)
-        },
-        "psi_samples": matrix[:, -1].tolist(),
-    }
+
+def block_wild_bootstrap(fit, cohort, config=CONFIG, workers=1):
+    from pdxmodel.validation import benchmark
+
+    n = config.bootstrap_replicates
+    task = (cohort, fit.growth, fit.parameters, np.log(fit.predicted), config)
+    from hashlib import sha256
+    from pdxmodel.data import ANALYSIS_ROOT
+
+    digest = sha256(repr((config, fit.growth, cohort.lines)).encode())
+    for a in (cohort.observed, cohort.days, cohort.obs_series_index, fit.parameters):
+        digest.update(a.tobytes())
+    cache = (
+        ANALYSIS_ROOT / "../work" / ("wild-" + digest.hexdigest()[:16] + ".txt") if n >= 5 else None
+    )
+    rows, bench = benchmark(wild_job, [task] * n, workers, config.seed, cache)
+    samples = np.array([r for r in rows if r is not None])
+    if not len(samples):
+        raise RuntimeError("Every bootstrap refit failed")
+    names = parameter_names(cohort.lines, fit.growth)
+    psi = samples[:, -1]
+    low, high = config.interaction_bounds
+    return dict(
+        method="One Rademacher sign per trajectory, fixed observed baseline",
+        benchmark=bench,
+        requested_replicates=n,
+        completed_replicates=len(samples),
+        nonconverged_or_failed=n - len(samples),
+        converged_percent=100 * len(samples) / n,
+        lower_percent=100 * np.mean(psi <= low + config.bound_tolerance),
+        upper_percent=100 * np.mean(psi >= high - config.bound_tolerance),
+        ci95=dict(zip(names, np.quantile(samples, [0.025, 0.975], axis=0).T.tolist(), strict=True)),
+        psi_replicates=psi.tolist(),
+        iqr=np.quantile(psi, [0.25, 0.75]).tolist(),
+        quantiles=np.quantile(psi, [0.025, 0.5, 0.975]).tolist(),
+    )
 
 
 def profile_likelihood(
@@ -100,10 +101,10 @@ def profile_likelihood(
     config: ModelConfig = CONFIG,
 ) -> dict[str, object]:
     """Refit every nuisance parameter at each fixed effect/ψ grid value."""
-    lower, upper = parameter_bounds(cohort.n_lines, config)
+    lower, upper = parameter_bounds(cohort.n_lines, config, fit.growth)
     baseline_sse = float(np.sum(fit.residuals**2))
     threshold = float(chi2.ppf(0.95, 1))
-    names = parameter_names(cohort.lines)
+    names = parameter_names(cohort.lines, fit.growth)
     variance_scale = baseline_sse / (len(fit.residuals) - len(fit.parameters))
     covariance = np.linalg.pinv(fit.jacobian.T @ fit.jacobian) * variance_scale
     standard_errors = np.sqrt(np.maximum(np.diag(covariance), 0.0))
@@ -141,7 +142,9 @@ def profile_likelihood(
                 max_nfev=250,
             )
             sse.append(float(np.sum(estimate.fun**2)))
-        likelihood_ratio = len(cohort.observed) * np.log(np.maximum(sse, baseline_sse) / baseline_sse)
+        likelihood_ratio = len(cohort.observed) * np.log(
+            np.maximum(sse, baseline_sse) / baseline_sse
+        )
         center = int(np.argmin(abs(grid - value)))
 
         def crossing(indices: range, edge: float) -> tuple[float, bool]:

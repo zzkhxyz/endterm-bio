@@ -1,0 +1,1383 @@
+{
+  "source_url": "https://static-content.springer.com/esm/art%3A10.1038%2Fnm.3954/MediaObjects/41591_2015_BFnm3954_MOESM10_ESM.xlsx",
+  "source_doi": "10.1038/nm.3954",
+  "source_sha256": "c4b9a6903a4d1f76e3ddca4199039776d56bb99970aa5b7abe4f3abd732a0c6d",
+  "source_rows": 67445,
+  "combination": "BYL719 + LJM716",
+  "treatment_labels": {
+    "untreated": "control",
+    "BYL719": "A",
+    "LJM716": "B",
+    "BYL719 + LJM716": "A+B"
+  },
+  "cancer_type": "ALL",
+  "selection_rule": "Rank complete quartets by minimum arm size, minimum last day, ID",
+  "eligible_quartets_in_cancer": 52,
+  "selected_pdx_ids": [
+    "X-3450",
+    "X-1383",
+    "X-146",
+    "X-3873",
+    "X-1008",
+    "X-136",
+    "X-3468",
+    "X-5355",
+    "X-5502",
+    "X-050",
+    "X-3697",
+    "X-1468",
+    "X-4888",
+    "X-1921",
+    "X-4824",
+    "X-056",
+    "X-3298",
+    "X-1407",
+    "X-024",
+    "X-161",
+    "X-2640",
+    "X-020",
+    "X-017",
+    "X-091",
+    "X-077",
+    "X-1004",
+    "X-078",
+    "X-141",
+    "X-142",
+    "X-1286",
+    "X-3078",
+    "X-5249",
+    "X-038",
+    "X-039",
+    "X-074",
+    "X-096",
+    "X-105",
+    "X-101",
+    "X-010",
+    "X-1298",
+    "X-1371",
+    "X-154",
+    "X-5975",
+    "X-4949",
+    "X-065",
+    "X-098",
+    "X-2195",
+    "X-2780",
+    "X-2487",
+    "X-3201",
+    "X-1832",
+    "X-4347"
+  ],
+  "selected_lines": 52,
+  "selected_mouse_trajectories": 208,
+  "selected_measurements": 3106,
+  "candidate_rankings": [
+    {
+      "combination": "BYL719 + LJM716",
+      "agents": [
+        "BYL719",
+        "LJM716"
+      ],
+      "quartets": 52,
+      "by_cancer": {
+        "BRCA": 29,
+        "GC": 23
+      }
+    },
+    {
+      "combination": "LJM716 + trastuzumab",
+      "agents": [
+        "LJM716",
+        "trastuzumab"
+      ],
+      "quartets": 43,
+      "by_cancer": {
+        "BRCA": 28,
+        "GC": 15
+      }
+    },
+    {
+      "combination": "BKM120 + binimetinib",
+      "agents": [
+        "BKM120",
+        "binimetinib"
+      ],
+      "quartets": 38,
+      "by_cancer": {
+        "CRC": 1,
+        "NSCLC": 12,
+        "PDAC": 25
+      }
+    },
+    {
+      "combination": "BYL719 + binimetinib",
+      "agents": [
+        "BYL719",
+        "binimetinib"
+      ],
+      "quartets": 35,
+      "by_cancer": {
+        "CRC": 35
+      }
+    },
+    {
+      "combination": "BYL719 + encorafenib",
+      "agents": [
+        "BYL719",
+        "encorafenib"
+      ],
+      "quartets": 35,
+      "by_cancer": {
+        "CRC": 35
+      }
+    },
+    {
+      "combination": "BYL719 + cetuximab",
+      "agents": [
+        "BYL719",
+        "cetuximab"
+      ],
+      "quartets": 34,
+      "by_cancer": {
+        "CRC": 34
+      }
+    },
+    {
+      "combination": "cetuximab + encorafenib",
+      "agents": [
+        "cetuximab",
+        "encorafenib"
+      ],
+      "quartets": 32,
+      "by_cancer": {
+        "CRC": 32
+      }
+    },
+    {
+      "combination": "BYL719 + LEE011",
+      "agents": [
+        "BYL719",
+        "LEE011"
+      ],
+      "quartets": 31,
+      "by_cancer": {
+        "BRCA": 31
+      }
+    },
+    {
+      "combination": "BKM120 + LJC049",
+      "agents": [
+        "BKM120",
+        "LJC049"
+      ],
+      "quartets": 28,
+      "by_cancer": {
+        "CRC": 28
+      }
+    },
+    {
+      "combination": "LEE011 + everolimus",
+      "agents": [
+        "LEE011",
+        "everolimus"
+      ],
+      "quartets": 27,
+      "by_cancer": {
+        "GC": 27
+      }
+    },
+    {
+      "combination": "BYL719 + HSP990",
+      "agents": [
+        "BYL719",
+        "HSP990"
+      ],
+      "quartets": 26,
+      "by_cancer": {
+        "GC": 26
+      }
+    },
+    {
+      "combination": "INC424 + binimetinib",
+      "agents": [
+        "INC424",
+        "binimetinib"
+      ],
+      "quartets": 26,
+      "by_cancer": {
+        "CRC": 1,
+        "PDAC": 25
+      }
+    },
+    {
+      "combination": "figitumumab\" + binimetinib",
+      "agents": [
+        "figitumumab\"",
+        "binimetinib"
+      ],
+      "quartets": 26,
+      "by_cancer": {
+        "CRC": 1,
+        "PDAC": 25
+      }
+    },
+    {
+      "combination": "encorafenib + binimetinib",
+      "agents": [
+        "encorafenib",
+        "binimetinib"
+      ],
+      "quartets": 23,
+      "by_cancer": {
+        "CM": 23
+      }
+    },
+    {
+      "combination": "BKM120 + encorafenib",
+      "agents": [
+        "BKM120",
+        "encorafenib"
+      ],
+      "quartets": 21,
+      "by_cancer": {
+        "CM": 21
+      }
+    },
+    {
+      "combination": "LEE011 + encorafenib",
+      "agents": [
+        "LEE011",
+        "encorafenib"
+      ],
+      "quartets": 20,
+      "by_cancer": {
+        "CM": 20
+      }
+    },
+    {
+      "combination": "BYL719 + LGH447",
+      "agents": [
+        "BYL719",
+        "LGH447"
+      ],
+      "quartets": 17,
+      "by_cancer": {
+        "NSCLC": 17
+      }
+    },
+    {
+      "combination": "INC280 + trastuzumab",
+      "agents": [
+        "INC280",
+        "trastuzumab"
+      ],
+      "quartets": 14,
+      "by_cancer": {
+        "GC": 14
+      }
+    },
+    {
+      "combination": "LEE011 + binimetinib",
+      "agents": [
+        "LEE011",
+        "binimetinib"
+      ],
+      "quartets": 12,
+      "by_cancer": {
+        "CM": 12
+      }
+    },
+    {
+      "combination": "BKM120 + LDE225",
+      "agents": [
+        "BKM120",
+        "LDE225"
+      ],
+      "quartets": 0,
+      "by_cancer": {}
+    }
+  ],
+  "units": {
+    "day": "days",
+    "volume_mm3": "mm^3"
+  },
+  "funnel": {
+    "raw_rows": 67445,
+    "all_series": 4708,
+    "series_removed": {
+      "missing_identity": 3,
+      "missing_day_or_volume": 0,
+      "nonpositive_volume": 134,
+      "duplicate_day": 3,
+      "no_day_zero": 9,
+      "too_short": 356
+    },
+    "eligible_series": 4203,
+    "candidate_definition": "Observed combination arm in requested cancer",
+    "candidate_quartets": 203,
+    "quartets_removed": {
+      "missing_identity": 0,
+      "missing_day_or_volume": 0,
+      "nonpositive_volume": 10,
+      "duplicate_day": 1,
+      "no_day_zero": 0,
+      "too_short": 32,
+      "incomplete_quartet": 108
+    },
+    "complete_quartets": 52,
+    "excluded_by_limit": 0,
+    "extra_without_day_zero": 0,
+    "extra_min_four": 10
+  },
+  "highlight_lines": {
+    "X-3077": {
+      "in_source": true,
+      "tumors": [
+        "BRCA"
+      ],
+      "status": "nonpositive_volume",
+      "slope_windows_min_max_n": {},
+      "slopes_after_day_40_mm3_per_day": {}
+    },
+    "X-3078": {
+      "in_source": true,
+      "tumors": [
+        "BRCA"
+      ],
+      "status": "selected",
+      "slope_windows_min_max_n": {
+        "A+B": [
+          41.0,
+          72.0,
+          9
+        ]
+      },
+      "slopes_after_day_40_mm3_per_day": {
+        "A+B": 11.360728444003973
+      }
+    },
+    "X-1828": {
+      "in_source": true,
+      "tumors": [
+        "BRCA"
+      ],
+      "status": "too_short",
+      "slope_windows_min_max_n": {},
+      "slopes_after_day_40_mm3_per_day": {}
+    }
+  },
+  "min_points": 6,
+  "data_quality_audit": {
+    "baseline": {
+      "A": {
+        "n": 52,
+        "median": 222.15,
+        "values": [
+          199.5,
+          201.5,
+          209.0,
+          260.9,
+          233.8,
+          279.8,
+          304.8,
+          221.4,
+          205.9,
+          217.9,
+          214.2,
+          237.5,
+          280.5,
+          241.4,
+          210.9,
+          203.4,
+          257.7,
+          269.7,
+          229.5,
+          205.3,
+          224.2,
+          210.1,
+          224.2,
+          283.5,
+          221.3,
+          249.1,
+          204.6,
+          204.4,
+          203.3,
+          195.3,
+          216.3,
+          330.5,
+          190.1,
+          214.8,
+          201.6,
+          190.6,
+          241.0,
+          252.3,
+          222.9,
+          281.3,
+          228.3,
+          198.6,
+          201.9,
+          434.2,
+          256.6,
+          211.7,
+          235.2,
+          217.7,
+          257.7,
+          338.0,
+          258.6,
+          220.3
+        ],
+        "quartiles": [
+          205.75,
+          256.875
+        ]
+      },
+      "A+B": {
+        "n": 52,
+        "median": 225.25,
+        "values": [
+          297.7,
+          230.4,
+          248.0,
+          290.4,
+          296.5,
+          263.4,
+          293.0,
+          243.8,
+          200.2,
+          225.3,
+          204.3,
+          206.6,
+          208.8,
+          292.2,
+          238.1,
+          200.6,
+          241.5,
+          250.4,
+          304.3,
+          227.6,
+          241.7,
+          214.3,
+          219.0,
+          222.5,
+          193.2,
+          201.2,
+          243.3,
+          211.6,
+          236.1,
+          300.2,
+          238.8,
+          200.9,
+          213.1,
+          207.6,
+          260.5,
+          234.8,
+          198.2,
+          192.3,
+          228.4,
+          276.5,
+          223.6,
+          214.2,
+          195.5,
+          207.6,
+          245.9,
+          207.5,
+          216.1,
+          181.8,
+          197.4,
+          310.3,
+          225.2,
+          203.5
+        ],
+        "quartiles": [
+          207.275,
+          246.425
+        ]
+      },
+      "B": {
+        "n": 52,
+        "median": 224.55,
+        "values": [
+          286.6,
+          206.1,
+          279.7,
+          221.7,
+          203.2,
+          266.1,
+          205.8,
+          255.7,
+          257.1,
+          216.1,
+          226.0,
+          204.1,
+          271.7,
+          284.9,
+          216.8,
+          199.2,
+          251.8,
+          240.2,
+          214.0,
+          211.4,
+          220.5,
+          217.4,
+          205.2,
+          213.0,
+          197.8,
+          210.3,
+          218.2,
+          225.0,
+          228.7,
+          233.6,
+          222.1,
+          213.0,
+          192.3,
+          259.1,
+          236.7,
+          217.6,
+          248.7,
+          273.5,
+          248.6,
+          250.6,
+          224.7,
+          232.5,
+          241.5,
+          251.2,
+          226.6,
+          212.9,
+          257.9,
+          196.7,
+          332.5,
+          224.4,
+          207.4,
+          207.3
+        ],
+        "quartiles": [
+          212.525,
+          250.75
+        ]
+      },
+      "control": {
+        "n": 52,
+        "median": 226.55,
+        "values": [
+          250.4,
+          527.9,
+          396.9,
+          219.9,
+          224.0,
+          262.8,
+          235.9,
+          245.7,
+          114.0,
+          211.3,
+          145.7,
+          229.5,
+          165.1,
+          233.9,
+          256.8,
+          214.1,
+          255.6,
+          271.5,
+          276.1,
+          261.1,
+          197.9,
+          209.2,
+          214.6,
+          204.2,
+          216.2,
+          206.9,
+          200.9,
+          204.4,
+          245.6,
+          268.1,
+          218.4,
+          356.1,
+          241.0,
+          214.7,
+          211.8,
+          199.5,
+          342.0,
+          306.6,
+          306.2,
+          226.8,
+          218.3,
+          243.0,
+          247.7,
+          208.6,
+          369.4,
+          220.8,
+          248.9,
+          229.7,
+          198.4,
+          226.3,
+          215.2,
+          196.4
+        ],
+        "quartiles": [
+          210.775,
+          255.9
+        ]
+      }
+    },
+    "kruskal_p": 0.9444391695947104,
+    "last_day": {
+      "A": {
+        "n": 52,
+        "median": 54.5,
+        "values": [
+          38.0,
+          125.0,
+          109.0,
+          122.0,
+          24.0,
+          26.0,
+          38.0,
+          38.0,
+          127.0,
+          54.0,
+          107.0,
+          57.0,
+          109.0,
+          27.0,
+          54.0,
+          42.0,
+          88.0,
+          74.0,
+          39.0,
+          60.0,
+          21.0,
+          91.0,
+          22.0,
+          88.0,
+          53.0,
+          139.0,
+          55.0,
+          91.0,
+          91.0,
+          42.0,
+          67.0,
+          17.0,
+          94.0,
+          37.0,
+          60.0,
+          87.0,
+          43.0,
+          32.0,
+          53.0,
+          33.0,
+          91.0,
+          130.0,
+          39.0,
+          49.0,
+          98.0,
+          39.0,
+          84.0,
+          41.0,
+          28.0,
+          70.0,
+          150.0,
+          37.0
+        ],
+        "quartiles": [
+          38.0,
+          91.0
+        ]
+      },
+      "A+B": {
+        "n": 52,
+        "median": 56.5,
+        "values": [
+          21.0,
+          87.0,
+          99.0,
+          36.0,
+          32.0,
+          34.0,
+          54.0,
+          78.0,
+          168.0,
+          69.0,
+          34.0,
+          63.0,
+          58.0,
+          28.0,
+          67.0,
+          34.0,
+          97.0,
+          39.0,
+          26.0,
+          81.0,
+          31.0,
+          88.0,
+          48.0,
+          91.0,
+          95.0,
+          28.0,
+          55.0,
+          64.0,
+          91.0,
+          46.0,
+          34.0,
+          70.0,
+          67.0,
+          35.0,
+          67.0,
+          31.0,
+          32.0,
+          72.0,
+          45.0,
+          60.0,
+          66.0,
+          147.0,
+          42.0,
+          50.0,
+          88.0,
+          43.0,
+          80.0,
+          46.0,
+          32.0,
+          59.0,
+          67.0,
+          39.0
+        ],
+        "quartiles": [
+          34.75,
+          73.5
+        ]
+      },
+      "B": {
+        "n": 52,
+        "median": 38.0,
+        "values": [
+          21.0,
+          42.0,
+          55.0,
+          42.0,
+          60.0,
+          28.0,
+          77.0,
+          34.0,
+          75.0,
+          24.0,
+          31.0,
+          30.0,
+          32.0,
+          28.0,
+          39.0,
+          34.0,
+          84.0,
+          25.0,
+          51.0,
+          45.0,
+          32.0,
+          74.0,
+          34.0,
+          53.0,
+          32.0,
+          52.0,
+          76.0,
+          60.0,
+          81.0,
+          25.0,
+          36.0,
+          29.0,
+          34.0,
+          24.0,
+          46.0,
+          105.0,
+          20.0,
+          28.0,
+          24.0,
+          46.0,
+          61.0,
+          70.0,
+          36.0,
+          70.0,
+          49.0,
+          37.0,
+          35.0,
+          34.0,
+          91.0,
+          39.0,
+          39.0,
+          21.0
+        ],
+        "quartiles": [
+          30.75,
+          56.25
+        ]
+      },
+      "control": {
+        "n": 52,
+        "median": 40.5,
+        "values": [
+          33.0,
+          130.0,
+          130.0,
+          31.0,
+          60.0,
+          24.0,
+          46.0,
+          66.0,
+          68.0,
+          42.0,
+          82.0,
+          28.0,
+          130.0,
+          28.0,
+          33.0,
+          29.0,
+          42.0,
+          25.0,
+          44.0,
+          28.0,
+          37.0,
+          42.0,
+          21.0,
+          76.0,
+          34.0,
+          112.0,
+          42.0,
+          88.0,
+          35.0,
+          21.0,
+          31.0,
+          33.0,
+          52.0,
+          37.0,
+          18.0,
+          125.0,
+          21.0,
+          35.0,
+          18.0,
+          52.0,
+          74.0,
+          39.0,
+          66.0,
+          136.0,
+          17.0,
+          34.0,
+          56.0,
+          20.0,
+          63.0,
+          56.0,
+          88.0,
+          27.0
+        ],
+        "quartiles": [
+          28.75,
+          66.0
+        ]
+      }
+    },
+    "common_window": {
+      "X-010": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 21.0
+      },
+      "X-017": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 42.0
+      },
+      "X-020": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 55.0
+      },
+      "X-024": {
+        "last_common_day": 31.0,
+        "points": 40,
+        "overlap_end": 31.0
+      },
+      "X-038": {
+        "last_common_day": 21.0,
+        "points": 28,
+        "overlap_end": 24.0
+      },
+      "X-039": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 24.0
+      },
+      "X-050": {
+        "last_common_day": 14.0,
+        "points": 20,
+        "overlap_end": 38.0
+      },
+      "X-056": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 34.0
+      },
+      "X-065": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 68.0
+      },
+      "X-074": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 24.0
+      },
+      "X-077": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 31.0
+      },
+      "X-078": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 28.0
+      },
+      "X-091": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 32.0
+      },
+      "X-096": {
+        "last_common_day": 21.0,
+        "points": 27,
+        "overlap_end": 27.0
+      },
+      "X-098": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 33.0
+      },
+      "X-1004": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 29.0
+      },
+      "X-1008": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 42.0
+      },
+      "X-101": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 25.0
+      },
+      "X-105": {
+        "last_common_day": 19.0,
+        "points": 21,
+        "overlap_end": 26.0
+      },
+      "X-1286": {
+        "last_common_day": 28.0,
+        "points": 35,
+        "overlap_end": 28.0
+      },
+      "X-1298": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 21.0
+      },
+      "X-136": {
+        "last_common_day": 21.0,
+        "points": 27,
+        "overlap_end": 42.0
+      },
+      "X-1371": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 21.0
+      },
+      "X-1383": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 53.0
+      },
+      "X-1407": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 32.0
+      },
+      "X-141": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 28.0
+      },
+      "X-142": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 42.0
+      },
+      "X-146": {
+        "last_common_day": 21.0,
+        "points": 27,
+        "overlap_end": 60.0
+      },
+      "X-1468": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 35.0
+      },
+      "X-154": {
+        "last_common_day": 21.0,
+        "points": 27,
+        "overlap_end": 21.0
+      },
+      "X-161": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 31.0
+      },
+      "X-1832": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 17.0
+      },
+      "X-1921": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 34.0
+      },
+      "X-2195": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 24.0
+      },
+      "X-2487": {
+        "last_common_day": 18.0,
+        "points": 23,
+        "overlap_end": 18.0
+      },
+      "X-2640": {
+        "last_common_day": 31.0,
+        "points": 37,
+        "overlap_end": 31.0
+      },
+      "X-2780": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 20.0
+      },
+      "X-3078": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 28.0
+      },
+      "X-3201": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 18.0
+      },
+      "X-3298": {
+        "last_common_day": 28.0,
+        "points": 33,
+        "overlap_end": 33.0
+      },
+      "X-3450": {
+        "last_common_day": 49.0,
+        "points": 60,
+        "overlap_end": 61.0
+      },
+      "X-3468": {
+        "last_common_day": 21.0,
+        "points": 27,
+        "overlap_end": 39.0
+      },
+      "X-3697": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 36.0
+      },
+      "X-3873": {
+        "last_common_day": 14.0,
+        "points": 20,
+        "overlap_end": 49.0
+      },
+      "X-4347": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 17.0
+      },
+      "X-4824": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 34.0
+      },
+      "X-4888": {
+        "last_common_day": 35.0,
+        "points": 44,
+        "overlap_end": 35.0
+      },
+      "X-4949": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 20.0
+      },
+      "X-5249": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 28.0
+      },
+      "X-5355": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 39.0
+      },
+      "X-5502": {
+        "last_common_day": 35.0,
+        "points": 43,
+        "overlap_end": 39.0
+      },
+      "X-5975": {
+        "last_common_day": 0.0,
+        "points": 4,
+        "overlap_end": 21.0
+      }
+    },
+    "points_in_common_window": 679,
+    "nonpositive": {
+      "global": {
+        "series": 134,
+        "zero": 134,
+        "negative": 0,
+        "zero_points": 2255,
+        "negative_points": 0
+      },
+      "global_by_arm": {
+        "control": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 13,
+          "negative_points": 0
+        },
+        "A": {
+          "series": 3,
+          "zero": 3,
+          "negative": 0,
+          "zero_points": 50,
+          "negative_points": 0
+        },
+        "B": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 1,
+          "negative_points": 0
+        },
+        "A+B": {
+          "series": 5,
+          "zero": 5,
+          "negative": 0,
+          "zero_points": 43,
+          "negative_points": 0
+        },
+        "other": {
+          "series": 124,
+          "zero": 124,
+          "negative": 0,
+          "zero_points": 2148,
+          "negative_points": 0
+        }
+      },
+      "excluded_quartets": 10,
+      "excluded_by_arm": {
+        "control": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 13,
+          "negative_points": 0
+        },
+        "A": {
+          "series": 3,
+          "zero": 3,
+          "negative": 0,
+          "zero_points": 50,
+          "negative_points": 0
+        },
+        "B": {
+          "series": 1,
+          "zero": 1,
+          "negative": 0,
+          "zero_points": 1,
+          "negative_points": 0
+        },
+        "A+B": {
+          "series": 5,
+          "zero": 5,
+          "negative": 0,
+          "zero_points": 43,
+          "negative_points": 0
+        },
+        "other": {
+          "series": 0,
+          "zero": 0,
+          "negative": 0,
+          "zero_points": 0,
+          "negative_points": 0
+        }
+      },
+      "excluded_series": [
+        {
+          "line": "X-015",
+          "tumor": "GC",
+          "arm": "A+B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 1,
+          "negative_points": 0
+        },
+        {
+          "line": "X-1189",
+          "tumor": "NSCLC",
+          "arm": "A+B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 22,
+          "negative_points": 0
+        },
+        {
+          "line": "X-1289",
+          "tumor": "PDAC",
+          "arm": "A+B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 10,
+          "negative_points": 0
+        },
+        {
+          "line": "X-129",
+          "tumor": "GC",
+          "arm": "A",
+          "zero": true,
+          "negative": false,
+          "zero_points": 25,
+          "negative_points": 0
+        },
+        {
+          "line": "X-137",
+          "tumor": "GC",
+          "arm": "A+B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 5,
+          "negative_points": 0
+        },
+        {
+          "line": "X-166",
+          "tumor": "GC",
+          "arm": "A",
+          "zero": true,
+          "negative": false,
+          "zero_points": 15,
+          "negative_points": 0
+        },
+        {
+          "line": "X-169",
+          "tumor": "GC",
+          "arm": "B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 1,
+          "negative_points": 0
+        },
+        {
+          "line": "X-1823",
+          "tumor": "NSCLC",
+          "arm": "control",
+          "zero": true,
+          "negative": false,
+          "zero_points": 13,
+          "negative_points": 0
+        },
+        {
+          "line": "X-3077",
+          "tumor": "BRCA",
+          "arm": "A+B",
+          "zero": true,
+          "negative": false,
+          "zero_points": 5,
+          "negative_points": 0
+        },
+        {
+          "line": "X-4567",
+          "tumor": "BRCA",
+          "arm": "A",
+          "zero": true,
+          "negative": false,
+          "zero_points": 10,
+          "negative_points": 0
+        }
+      ]
+    }
+  },
+  "biomarkers": {
+    "PIK3CA": {
+      "n_altered": 3,
+      "n_profiled": 3,
+      "n_missing": 49,
+      "n_confirmed_wild_type": 0
+    },
+    "PTEN": {
+      "n_altered": 1,
+      "n_profiled": 1,
+      "n_missing": 51,
+      "n_confirmed_wild_type": 0
+    },
+    "AKT1": {
+      "n_altered": 3,
+      "n_profiled": 3,
+      "n_missing": 49,
+      "n_confirmed_wild_type": 0
+    },
+    "AKT2": {
+      "n_altered": 2,
+      "n_profiled": 2,
+      "n_missing": 50,
+      "n_confirmed_wild_type": 0
+    },
+    "AKT3": {
+      "n_altered": 4,
+      "n_profiled": 4,
+      "n_missing": 48,
+      "n_confirmed_wild_type": 0
+    },
+    "MTOR": {
+      "n_altered": 0,
+      "n_profiled": 0,
+      "n_missing": 52,
+      "n_confirmed_wild_type": 0
+    },
+    "ERBB2": {
+      "n_altered": 2,
+      "n_profiled": 2,
+      "n_missing": 50,
+      "n_confirmed_wild_type": 0
+    },
+    "ERBB3": {
+      "n_altered": 1,
+      "n_profiled": 1,
+      "n_missing": 51,
+      "n_confirmed_wild_type": 0
+    },
+    "PIK3R1": {
+      "n_altered": 2,
+      "n_profiled": 2,
+      "n_missing": 50,
+      "n_confirmed_wild_type": 0
+    }
+  },
+  "biomarker_note": "Alteration records only. No explicit negative profiles. Missing calls are unknown.",
+  "provenance": {
+    "git_commit": "1550154054e6dd3c1b4b785ce1c05163facbb3f4",
+    "source_sha256": "c4b9a6903a4d1f76e3ddca4199039776d56bb99970aa5b7abe4f3abd732a0c6d",
+    "cohort_tag": "all52",
+    "seed": 42,
+    "timestamp_utc": "2026-12-18T10:03:15.888160+00:00",
+    "python_version": "3.13.9",
+    "package_versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "3.0.1",
+      "openpyxl": "3.1.5"
+    },
+    "wall_time_sec": 18.64335349999601
+  }
+}

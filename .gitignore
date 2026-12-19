@@ -14,6 +14,8 @@ out/
 
 # LaTeX build intermediates
 *.aux
+*.toc
+/nirs_submission/
 *.bbl
 *.blg
 *.fdb_latexmk
@@ -30,3 +32,10 @@ out/
 analysis/data/raw/
 *.zip
 work/
+
+# Private competition inputs, generated copies and internal notes
+/report/nirs_meta.tex
+/report/nirs_report.pdf
+/docs/superpowers/
+*.docx
+*.xlsx

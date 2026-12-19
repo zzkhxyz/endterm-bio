@@ -29,7 +29,7 @@ def local_sensitivity(
 
     base_sse, base_terminal = statistics(fit.parameters)
     output: list[dict[str, float | str]] = []
-    for index, name in enumerate(parameter_names(cohort.lines)):
+    for index, name in enumerate(parameter_names(cohort.lines, fit.growth)):
         minus = fit.parameters.copy()
         plus = fit.parameters.copy()
         minus[index] *= 0.9
