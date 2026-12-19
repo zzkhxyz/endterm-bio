@@ -27,6 +27,17 @@ def test_shared():
     )
 
 
+def test_simulated_null_trial():
+    from pdxmodel.simulation import simulate_one
+
+    x = np.array([0.04, 3.0, 0.2, 0.1, 2.0])
+    trial = (fixture_cohort(), x, CONFIG.sigma_log, (2, 3, 0.0))
+    result = simulate_one((trial, np.random.SeedSequence(CONFIG.seed)))
+    assert result is not None
+    assert set(result) == {"fixed", "mle", "f", "empirical"}
+    assert all(0 <= p <= 1 for p in result.values())
+
+
 def test_power_grid():
     from pdxmodel.simulation import grid
 

@@ -1,6 +1,6 @@
 # Model and parameterization
 
-For each PDX line and arm, observed tumor volume is `V(t) = S(t) + R(t)` in mm³. `S` and `R` are treatment-sensitive and relatively resistant tumor volumes. With the selected logistic growth law,
+For each PDX line and arm, observed tumor volume is `V(t) = S(t) + R(t)` in mm³. `S` and `R` are treatment-sensitive and relatively resistant tumor volumes. For the logistic reference fit,
 
 ```text
 g_i(V) = r_i (1 - V / K_i)
@@ -10,6 +10,8 @@ E_control = 0; E_A = e_A; E_B = e_B
 q_A = e_A / (1 - e_A); e_A,combo = (0.6 q_A) / (1 + 0.6 q_A)
 E_A+B = e_A,combo + e_B - e_A,combo e_B + ψ e_A,combo e_B
 ```
+
+The ten-line parameter count below describes the original fit. The tagged analysis uses two local parameters per line for logistic and Gompertz growth, plus three common effects. Gompertz uses r_i log(K_i/V). Exponential uses r_i only. The joint AICc winner is Gompertz across cohorts. Logistic remains the reference for comparisons to the original analysis.
 
 The requested Bliss expression is applied at **matched combination doses**. `ψ=0` is the Bliss independent-action null, `ψ>0` enhances combination killing, and `ψ<0` reduces it. `e_A` and `e_B` are dimensionless effective Emax occupancies at constant exposure, each of the form `C/(EC50+C)` with the drug-specific concentration ratio absorbed into the fitted effect. A published reanalysis of the Gao PDX trials reports BYL719 at **50 mg/kg daily alone versus 30 mg/kg daily in the combination**, while LJM716 is **25 mg/kg every other day** in both arms ([study and dosing table](https://www.sciencedirect.com/science/article/pii/S0928098724002136)). The source workbook itself does not contain dose columns. We use the 0.6 BYL719 dose ratio as a **dose-proportional concentration assumption**, then apply Emax at that scaled exposure. Their conversion to kill rate is `κE` in day⁻¹. The model does not identify actual `C`, `EC50`, or a PK time course from tumor volume alone. An equal-dose counterfactual is refitted as a structural sensitivity check.
 
@@ -24,6 +26,12 @@ For raw log SSE, the fixed-scale LR is (SSE_null - SSE_full)/sigma². The archiv
 Run `python -m pdxmodel.data --standard-cohorts` then `python -m pdxmodel.export --cohort brca29 --fit-only --multistart 5` (also brca10 and gc23). The original BRCA-10 CSV and JSON remain separate. Selection counts attribute the first failed rule to each series and then to each candidate with an observed combination arm. Common windows end at the last exact shared measurement day. The selection file also records the minimum arm end time. The alteration sheet cannot establish a wild-type comparison group.
 
 The [Yavuz et al. cases](https://www.nature.com/articles/s43856-025-01150-9) reuse Gao observations. X-3078 shows renewed combination-arm growth after day 40 (ordinary least squares slope +11.36 mm³/day for days strictly above 40). This agrees with the qualitative description. The published main text describes direction only. Our regression uses nine A+B measurements on days 41 through 72. A value of +5.7 was not verified for this window. X-3077 and X-1828 fail the volume and length rules, respectively.
+
+## Sampling uncertainty and predictive checks
+
+The trajectory bootstrap and power simulations use deterministic child seeds. The power grid resamples BRCA-29 growth parameters and observation schedules. It conditions on the recorded follow-up and uses simulated noise at the fitted scale. Each cell contains 20 trials, so a single outcome moves the estimate by five percentage points. The empirical log-volume Bliss index may have a nonzero center even under an ODE interaction parameter of zero. Its rejection fraction in that experiment measures disagreement with the mechanistic null. It cannot calibrate a separate empirical null.
+
+The full model and the null share the same held-out lines and time windows. The line split uses only test controls to estimate growth. The temporal split fits early observations and scores later observations. The uncertainty diagnostics compare free, shared and fixed capacities with exponential growth. A large condition number and strong local parameter correlations limit the interpretation of individual growth and kill parameters.
 
 ## Validation and selection
 

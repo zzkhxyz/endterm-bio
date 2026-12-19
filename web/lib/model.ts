@@ -33,12 +33,33 @@ export interface FitCheckpoint {
   growth_model: Growth;
   joint_winner: Growth;
   joint_growth_comparison: Record<Growth, CohortFit>;
-  identifiability_diagnostics: Record<string, CohortFit>;
+  identifiability_diagnostics: {structures:Record<string,Structure>;wide_K:CohortFit;unclipped:CohortFit};
   provenance: { git_commit: string | null; cohort_tag: string; source_sha256: string; seed: number;
     python_version: string; timestamp_utc: string; package_versions: Record<string,string>; wall_time_sec: number };
 }
 
-export interface ResultData extends Partial<FitCheckpoint> {
+export type DoseRow = {
+  alpha:number; psi:number; lrt_fixed_sigma_p:number; lrt_mle_sigma_p:number;
+  delta_aicc_mle:number; ci_low:number; ci_high:number; profile_at_bound:boolean[];
+};
+type Sweep={rows:DoseRow[];tipping_points:Record<"lrt_fixed_sigma_p"|"lrt_mle_sigma_p"|"delta_aicc_mle",number[]>};
+type Structure={psi:number;aicc:number;bic:number;rmse_log:number};
+type Endpoint={positive:number;q_bh:number;median:number};
+type WindowSummary={n:number;common_day:Record<"HSA"|"Bliss",Endpoint>;norm_auc:Record<"HSA"|"Bliss",Endpoint>};
+export type Power={requested_per_cell:number;rows:{M:number;n:number;psi_true:number;completed:number;fixed:number;mle:number;f:number;empirical:number}[]};
+export type Comparison={tag:string;label:string;psi:number;equal:number;p_mle:number;rmse:number};
+
+export interface ResultData extends FitCheckpoint {
+  dose_sweep: Record<"logistic"|"gompertz",Sweep>;
+  fixed_assumption_sensitivity:{kind:string;options:Record<string,number>;psi:number;kill_per_day:number;p_mle:number}[];
+  residual_diagnostics:{lag1:{median:number};durbin_watson:{median:number}};
+  lolo_influence:{top3:{line:string;delta_psi:number;p_mle:number}[]};
+  cv_metrics:Record<"temporal"|"cohort",Record<"free"|"null",{rmse_log:number;mae_mm3:number}>>;
+  baseline_comparison:{exact:WindowSummary;interpolated:WindowSummary;mrecist:Record<Arm,Record<string,number>>};
+  power_analysis?:Power;
+  validation_gc:Comparison;
+  n_lines:number;
+  effects:{interaction_share:number;E_AB:number};
   parameters: Record<string, number>;
   trajectories: Point[];
   treatment_colors: Record<Arm, string>;
@@ -72,14 +93,8 @@ export interface ResultData extends Partial<FitCheckpoint> {
     resistant_kill_fraction: number;
     combo_a_dose_ratio: number;
   };
-  bootstrap_uncertainty: { completed_replicates: number; ci95: Record<string, number[]> };
-  jacobian_uncertainty: { ci95: Record<string, number[]>; correlation_matrix: number[][] };
-  profile_likelihood: Record<"e_A" | "e_B" | "psi", Profile>;
-  sensitivity: {
-    parameter: string;
-    normalized_terminal_sensitivity: number;
-    normalized_sse_sensitivity: number;
-  }[];
+  bootstrap_uncertainty: { lower_percent:number; completed_replicates: number; ci95: Record<string, number[]> };
+  jacobian_uncertainty: { condition_jtj:number; ci95: Record<string, number[]>; correlation_matrix: number[][] };
   control_growth_comparison: Record<string, { aicc: number }>;
 }
 

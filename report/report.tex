@@ -1,135 +1,159 @@
-\documentclass[10pt,a4paper]{article}
-\usepackage[margin=19mm]{geometry}
-\usepackage{amsmath,amssymb,booktabs,array,graphicx,xcolor,hyperref,microtype,multicol}
-\usepackage[font=small,labelfont=bf]{caption}
-\hypersetup{colorlinks=true,urlcolor=blue!55!black,linkcolor=blue!55!black}
-\definecolor{control}{HTML}{8B95A5}\definecolor{drugA}{HTML}{0071E3}
-\definecolor{drugB}{HTML}{FF375F}\definecolor{combo}{HTML}{28A745}
-\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
-\newcommand{\fig}[2]{\begin{figure}[h!]\centering\includegraphics[width=\linewidth]{../analysis/outputs/figures/#1.png}\caption{#2}\end{figure}}
-\title{\vspace{-1.2cm}\bfseries Synergy or simple addition?\\[3pt]\large A mechanistic ODE model of combination therapy in patient-derived xenografts}
-\author{Zhan Tabuldinov, BDA-2401, Astana IT University}
-\date{22 October 2026}
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=23mm,headheight=15pt]{geometry}
+\usepackage{fontspec,amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\definecolor{navy}{HTML}{153756}
+\definecolor{teal}{HTML}{046750}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=navy,citecolor=teal}
 \input{results_macros.tex}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{navy}ASTANA IT UNIVERSITY \quad / \quad PDX RESEARCH}
+\fancyhead[R]{\small\sffamily BYL719 + LJM716}
+\fancyfoot[L]{\small Zhan Tabuldinov \quad BDA-2401}
+\fancyfoot[R]{\small\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.09}
+\newcommand{\plate}[2]{\par\begin{center}\includegraphics[width=#2\linewidth]{../analysis/outputs/figures/#1.png}\end{center}}
+\newcommand{\heading}[1]{\par\medskip{\large\bfseries\color{navy}#1}\par}
+\newcommand{\kicker}[1]{{\small\bfseries\sffamily\color{teal}#1}\par}
+\raggedbottom\emergencystretch=2em
 \begin{document}
-\maketitle
-\vspace{-1em}
-\begin{abstract}
-I test whether BYL719 (PI3K$\alpha$ inhibitor) and LJM716 (anti-HER3 antibody) interact beyond Bliss independent action in ten breast-cancer patient-derived xenografts (PDXs). Forty single-mouse trajectories provide 838 tumor-volume measurements. A joint two-population logistic ODE fit estimates a positive interaction ($\hat\psi=26.73$), and a conditional likelihood-ratio test favors it over $\psi=0$ ($p=2.42\times10^{-6}$). However, the 200-replicate bootstrap interval reaches both fit bounds $[-1,50]$, model residuals are structured, and an equal-dose refit gives $\hat\psi=1.81$ ($p=0.63$). I therefore report \emph{dose-sensitive apparent synergy}, not a robust biological claim.
-\end{abstract}
+\kicker{PRECLINICAL ONCOLOGY \quad / \quad SECONDARY ANALYSIS}
+{\LARGE\bfseries\color{navy}Does the inferred interaction between BYL719 and LJM716 depend on exposure?\par}
+{\large A two-population model of patient-derived xenograft trajectories\par}
+\textbf{Zhan Tabuldinov} \quad BDA-2401, Astana IT University
 
-\section*{Introduction}
-PDX tumors retain some characteristics of the source patient tumor, making them useful preclinical systems, but a single mouse per line and treatment leaves response variability unmeasured. Combination therapy may outperform monotherapies through independent action alone. I use the Bliss null to make the excess effect explicit in a dynamical model, then test how much of that conclusion survives uncertainty and dose assumptions. All results, fitting code, and the processed data are in the companion repository.
+\heading{Abstract}
+We tested whether a PI3K inhibitor and a HER3 antibody depart from independent killing in the Gao screening data \cite{gao2015pdx}. A logistic model fitted to \PrimaryLines{} breast cancer lines gave $\hat\psi=\PrimaryPsi$ at relative exposure $\alpha=\Alpha$ (nominal $p=\PrimaryP$). At equal exposure the estimate reached $\Gap$. A trajectory-block bootstrap included zero, and the free interaction yielded little improvement in held-out prediction. The evidence does not establish pharmacological synergy.
 
-\section*{Part A - Data and experiment}
-The source is the original supplementary PCT (tumor-volume time-course) workbook of Gao et al.\ \cite{gao}; it is downloaded by \texttt{analysis/src/pdxmodel/data.py} and verified by SHA-256. The workbook contains 67,445 raw PCT rows. Requiring at least six measurements, a day-zero volume, positive nonmissing volumes, and unique days gives the largest full four-arm set for BYL719 + LJM716: 52 complete PDX quartets (29 BRCA, 23 gastric). I select one cancer, BRCA, then deterministically rank lines by their least-covered arm and follow-up length. Ten lines yield 40 trajectories and 838 measurements. Every line has control, A, B, and A+B, one mouse per arm. Time is in days and volume in mm$^3$; each arm starts from its own measured baseline.
+\heading{Relevance and research gap}
+HER3 inhibition and PI3K blockade have a mechanistic rationale \cite{garner2013her3,garrett2013combination,ljm716phase1_2017}. In a single-mouse screen, apparent benefit can reflect the growth law, drug exposure, observation time or the tumor line. The challenge is to separate model-dependent excess kill from an observable improvement in prediction.
 
-BYL719 inhibits PI3K$\alpha$ signaling; LJM716 binds HER3 and stabilizes its inactive conformation \cite{garrett,garner}. A later dose compilation of the Gao experiments reports BYL719 at 50 mg/kg daily alone and 30 mg/kg daily in the combination, while LJM716 is 25 mg/kg every other day in both arms \cite{baaz}. Dose is absent from the PCT workbook. I assume mean BYL719 exposure scales with the reported dose ratio $30/50=0.6$, and test ratio 1 as a counterfactual. No concentration measurements permit a PK fit.
+\heading{Contribution and practical significance}
+We compare matched null and free fits across exposure assumptions, quantify line influence and contrast dynamic inference with empirical endpoints. The analysis identifies which additional measurements could resolve the ambiguity before further experimental work. Gastric tumors provide a cross-tumor check within the same study.
 
-Caliper-derived xenograft volumes have multiplicative measurement error; Euhus et al. reported an approximately 15\% \emph{mean interobserver absolute difference} \cite{euhus}. I use $\sigma_{\log V}=0.15$ as a pragmatic weight, not as an observed coefficient of variation or a biological replicate estimate. The fitted residual spread is much larger.
+\heading{Study design}
+Each eligible line supplies untreated, BYL719 (A), LJM716 (B) and combination arms. BRCA-29 is primary, GC-23 assesses transfer and BRCA-10 reproduces a coverage-ranked subset. BRCA-10 overlaps BRCA-29. The design contains one mouse per arm and line, so repeated volumes do not constitute biological replication \cite{guo2019mct,weiss2022optimizing}.
 
 \clearpage
-\section*{Part B - Mechanistic model}
-For line $i$, treatment arm $t$, and total volume $V=S+R$, the selected logistic system is
-\begin{align}
-g_i(V)&=r_i(1-V/K_i),\\
-\frac{dS}{dt}&=[g_i(V)-\kappa E_t-\mu]S,\\
-\frac{dR}{dt}&=[g_i(V)-\eta\kappa E_t]R+\mu S, \qquad V(t)=S(t)+R(t).
-\end{align}
-$S$ and $R$ are sensitive and relatively resistant volumes (mm$^3$). $r_i$ (day$^{-1}$) is low-density growth and $K_i$ (mm$^3$) is carrying capacity. Drug-mediated loss is $\kappa E_t$ (day$^{-1}$), transfer to relative resistance is $\mu S$ (mm$^3$/day), and $\eta$ is the residual drug-kill fraction of $R$. The resistant population retains the same intrinsic growth law: a fixed simplification, not an inferred lack of fitness cost. Initial fractions are $S(0)=0.98V_0$, $R(0)=0.02V_0$.
+\kicker{METHODS \quad / \quad SELECTION AND DYNAMICS}
+\heading{Selection and quality control}
+The source has \SourceRows{} observations in \Nseries{} series. Each series requires an identified arm and line, complete days and volumes, positive volume, unique days, a day-zero baseline and at least six observations. We apply the first failed rule to each series and each candidate with an observed combination arm. The relaxed threshold is a separate sensitivity analysis.
 
-At constant effective exposure, $e_j=C_j/(EC_{50,j}+C_j)$ is a dimensionless Emax occupancy. I absorb the unknown concentration-to-$EC_{50}$ ratio into the fitted mono-arm effects $e_A,e_B$. With $q_A=e_A/(1-e_A)$, the BYL719 combination-dose effect is $e_{A,c}=0.6q_A/(1+0.6q_A)$. The four arm effects are
-\begin{equation}
-E_{\rm control}=0,\quad E_A=e_A,\quad E_B=e_B,\quad
-E_{A+B}=e_{A,c}+e_B-e_{A,c}e_B+\psi e_{A,c}e_B.
-\end{equation}
-The first three combination terms are Bliss independent action at matched effective doses. $\psi>0$ indicates excess model kill, $\psi=0$ Bliss, and $\psi<0$ reduced kill. It is a model interaction parameter, not a molecular interaction constant. I exclude PK fluctuations, immune effects in immunodeficient hosts, tumor spatial structure, and heterogeneous cell states beyond $S,R$.
+\plate{selection_funnel}{.94}
+\heading{Growth and treatment}
+Let $V=S+R$ denote tumor volume, with sensitive and resistant components. Each trajectory starts at its measured baseline, with resistant fraction $\Resistant$. Both populations share one growth law per line \cite{benzekry2014classical,vishwanath2025modeling}.
+\[
+\dot S=(g_i(V)-\kappa E-\mu)S,\qquad
+\dot R=(g_i(V)-\eta\kappa E)R+\mu S .
+\]
+We compare $r_i(1-V/K_i)$, $r_i\log(K_i/V)$ and $r_i$ for logistic, Gompertz and exponential growth. The latter omits capacity. The daily values are $\kappa=\Kappa$ and $\mu=\Mutation$, with $\eta=\Eta$. For the combination,
+\[
+e_{A,c}=\frac{\alpha e_A}{1-e_A+\alpha e_A},\quad
+B=e_{A,c}+e_B-e_{A,c}e_B,\quad
+E=\min(1,\max(0,B+\psi e_{A,c}e_B)).
+\]
+Untreated and mono-agent arms use $0,e_A,e_B$. The null fixes $\psi=0$. We integrate all trajectories together with LSODA and compare browser RK4 solutions against synthetic references. The archive retains the original unconstrained formulation. Its reproduction gives $\hat\psi=\AuditPsi$ with the cap and $\UncappedPsi$ without it.
 
-\section*{Part C - Parameters and hierarchy}
+\clearpage
+\kicker{METHODS \quad / \quad INFERENCE AND VALIDATION}
+\heading{Estimation and uncertainty}
+Control AICc determines the prespecified growth law. We also refit all three laws jointly. A seeded differential-evolution search initializes bounded least squares. Latin hypercube perturbations test local stability. For the null we re-estimate all remaining parameters. The error is log predicted minus log observed volume. With $N$ observations, $p$ fitted mean parameters and residual sums of squares $Q_0,Q_1$ for the null and full fits,
+\[
+D_{\rm fixed}=(Q_0-Q_1)/\sigma^2,\qquad
+D_{\rm MLE}=N\log(Q_0/Q_1),\qquad
+F=\frac{Q_0-Q_1}{Q_1/(N-p)}.
+\]
+The scale estimates are $\sqrt{Q_1/N}$ and $\sqrt{Q_1/(N-p)}$. We use nominal $\chi^2_1$ and $F_{1,N-p}$ references. The fitted scale adds one parameter to AICc and BIC. Both differences equal null minus full, so positive values favor interaction. The original LR already profiles scale. Fixing $\sigma=\Scale$ below the primary log RMSE of \PrimaryRMSE{} inflates the LR.
+
+\heading{Robustness and prediction}
+We profile nuisance parameters, vary constants individually and at joint corners, and compare free, shared, fixed-upper and absent capacities \cite{schlicke2026gompertz,porthiyas2024identifiability}. We examine the Jacobian, within-trajectory correlation and the change after each line is removed. Each of \Replicas{} bootstrap replicates flips one residual sign per trajectory and preserves the baseline. For temporal prediction we train through \TrainPct\% of each observed horizon. In \Folds{} line folds, held-out growth is fitted only to controls. Prediction uses the observed combination baseline and no subsequent treated values.
+
+\heading{Empirical endpoints}
+For $L_g=\log(V_g/V_g(0))$, HSA is $\min(L_A,L_B)-L_{AB}$ and Bliss is $L_A+L_B-L_C-L_{AB}$. We evaluate both at the final positive shared day and using trapezoidal time-averaged log ratios. A secondary analysis interpolates to the earliest arm end. Positive values favor the combination. We use line bootstrap medians, two-sided signed-rank tests and Benjamini-Hochberg adjustment across both indices and windows within each scheme \cite{huang2022combpdx}. TGI is $1-\Delta V_g/\Delta V_C$ when defined. Gao mRECIST uses minimum percentage change and minimum running mean from eligible times starting on day ten \cite{gao2015pdx}.
+
+\clearpage
+\kicker{RESULTS \quad / \quad FIT AND EXPOSURE}
+\heading{The inference depends on the exposure assumption}
+Logistic growth minimized control AICc in all cohorts. Gompertz minimized joint AICc among the three growth laws in all cohorts. For the primary logistic fit, $\Delta\mathrm{AICc}=\DeltaA$ and $\Delta\mathrm{BIC}=\DeltaB$ give different preferences.
+\begin{center}\small
+\begin{tabular}{lrrrrrrr}\toprule
+Cohort & $N$ & $\psi_{\Alpha}$ & $\psi_1$ & $p_{\rm fixed}$ & $p_{\rm MLE}$ & $p_F$ & RMSE\\\midrule
+\FitTable\bottomrule\end{tabular}
+\end{center}
+\heading{Interaction magnitude and compensation}
+The excess term $I=\psi e_{A,c}e_B$ accounts for a smaller fraction of total kill in the primary cohort than in the original subset. The larger fitted $e_B$ increases the product multiplying $\psi$. Both the product and the target excess change with cohort selection.
+\begin{center}\small
+\begin{tabular}{lrrrrrrr}\toprule
+Cohort & $e_A$ & $e_B$ & $e_{A,c}$ & $B$ & $I$ & $E$ & $I/E$\\\midrule
+\EffectTable\bottomrule\end{tabular}
+\end{center}
+\plate{dose_sweep}{.98}
+\begin{center}\small
+\begin{tabular}{llrrr}\toprule
+Cohort & Growth & Fixed LR & Profiled LR & $\Delta$AICc\\\midrule
+\Crossings\bottomrule\end{tabular}
+\end{center}
+Linear interpolation gives all crossings of $p=0.05$ or $\Delta$AICc zero, including stress scenarios. At $\Critical$ the primary positive signal weakens. The crossing at $\Second$ occurs with negative $\psi$. Equal exposure reaches the lower bound, limiting routine likelihood inference.
+
+\clearpage
+\kicker{RESULTS \quad / \quad IDENTIFIABILITY}
+\heading{Growth and kill can compensate}
+Expanding the allowed capacity range changes the growth rates and the kill needed to fit the same observed volumes. With the wider limits, fitted excess rises from \BaseTerm{} to \WideTerm{}, faster than the occupancy product rises from \BaseProduct{} to \WideProduct{}. Their ratio explains the change in $\psi$ from \PrimaryPsi{} to \WidePsi{}. The shared capacity is \SharedK{} thousand cubic millimeters, at its lower limit. This is evidence of sensitivity to constraints.
+\plate{fixed_sensitivity_grid}{.95}
+\heading{Residual dependence}
+The median lag-one correlation was \Lag{} and the median Durbin-Watson statistic was \DW{}. Day-zero values initialize each trajectory. The independence likelihood ignores serial structure and treats those fixed baselines as observations. Residual tests are descriptive.
+\plate{residual_diagnostics}{.99}
+\heading{Sensitivity to cohort selection}
+Relaxing the minimum from six observations to four yielded BRCA-37 and GC-25, with nominal logistic $\psi$ of \BrRelax{} and \GcRelax{}. The primary cohort was unchanged. The annotation sheet supplies alteration records without a confirmed wild-type denominator. Missing calls remain unknown and no altered-versus-wild-type test was performed.
+
+\clearpage
+\kicker{RESULTS \quad / \quad HELD-OUT PREDICTION}
+\heading{Limited predictive advantage}
+The table gives pooled log RMSE for free and null models. Temporal holdout covers all arms. Line folds score combination observations. Intervals use the trajectory bootstrap.
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+&\multicolumn{2}{c}{Later days}&\multicolumn{2}{c}{Held-out lines}&\\
+Cohort & Free & Null & Free & Null & Bootstrap $\psi$\\\midrule
+\ValidationTable\bottomrule\end{tabular}
+\end{center}
+The primary estimate loses nominal significance in \Excluded{} leave-one-line-out fits. Removing X-3873 reverses its sign. X-5249 shifts it in the other direction. The gastric cohort retains a positive estimate across line omissions, but its prediction errors do not favor free interaction.
+\plate{lolo_influence}{.71}
+\heading{Response categories and empirical excess}
+Counts of positive indices use only lines with a positive shared observation day. Combination response categories use the entire observed series.
+\begin{center}\small
+\begin{tabular}{lrrrrrrr}\toprule
+Cohort & Eligible & Bliss & HSA & CR & PR & SD & PD\\\midrule
+\BaselineTable\bottomrule\end{tabular}
+\end{center}
+Neither endpoint scheme provides a significant cohort contrast after multiplicity correction. A better response than the best single arm need not imply excess over Bliss.
+
+\clearpage
+\kicker{RESULTS \quad / \quad DESIGN CALIBRATION}
+\heading{False positives depend on the assumed noise scale}
+We simulated \PowerTotal{} experiments across line counts, mice per arm and true interactions, including zero and the fitted primary value \cite{li2024pdxpower}. We sampled paired growth parameters and observation schedules from BRCA-29. Independent Gaussian log errors after baseline used the fitted scale. Mice within a line share its schedule and latent trajectory. We refitted the nonlinear models from generating values. The within-mouse-group sum of squares is retained when fitting means. This conditions on empirical dropout and omits new biological heterogeneity.
+\plate{power_matrix}{.98}
+For the primary line count with one mouse per arm and true $\psi=0$, rejection fractions were \NullFixed{} for fixed scale, \NullMLE{} for MLE scale and \NullF{} for the F test. Each cell has \PowerN{} simulations. Even zero rejections allow a Wilson upper limit of \NullUpper{}. These estimates are exploratory.
+
+The empirical endpoint rejected in a fraction \NullBliss{} under the same ODE null. ODE independence concerns instantaneous killing at matched exposure. The volume contrast uses observed monotherapy arms at their own exposures and integrates nonlinear growth. Its rejection rate under the ODE null does not measure its size under its own null.
+\plate{baseline_comparison}{.91}
+
+\clearpage
+\kicker{DISCUSSION \quad / \quad LIMITATIONS}
+\heading{An informative exclusion rule}
+Among \SourceRows{} source rows, all \Zeros{} series flagged for nonpositive volume contained zeros. Of the excluded target quartets, three involved A, one B and three A+B. None involved control. Regression and recording conventions are both possible. The primary median final day was \DaysControl{} for controls and \DaysCombo{} for the combination. Differential follow-up may bias available-case comparisons.
+
+The cases discussed by Yavuz et al. reuse the Gao data \cite{yavuz2025commsmed}. X-3077 contained zeros on A+B and X-1828 was too short. For X-3078, regression of observed A+B volume on time over days \FirstDay{} to \LastDay{} (\SlopeN{} points) gave $+\Slope$ mm$^3$/day. This is our estimate. The paper describes regrowth after day forty.
+\plate{highlight_cases}{.65}
+\heading{Exposure and scope}
+Some GLP studies in rats reported a single-dose plateau above 30 mg/kg. Another rat study found increasing exposure through 50 mg/kg \cite{novartis_nct}. These findings motivate sensitivity analysis without establishing mouse PDX exposure. A single concentration per arm cannot identify the dose-response curves required for Loewe additivity. Replication, multiple doses and direct exposure measurements would allow stronger inference.
+
+\heading{Ethics, data and reproducibility}
+This is a secondary analysis of published observations. No animals were used in new experiments. The \href{https://github.com/zzkhxyz/endterm-bio}{repository} documents \texttt{make all}, the tagged analysis, seed \Seed{}, package versions and artifact provenance. Workbook SHA-256:\par
+{\scriptsize\ttfamily\SourceHash}
+\clearpage
 \small
-\begin{center}\begin{tabular}{p{.12\linewidth}p{.38\linewidth}p{.12\linewidth}p{.26\linewidth}}
-\toprule Symbol & Meaning & Unit & Range / status and basis\\\midrule
-$r_i$ & Line-specific low-density growth & day$^{-1}$ & Fitted 0.001--0.25; doubling-time scale $\ln2/r_i$, broad to include slow PDX growth\\
-$K_i$ & Line-specific logistic capacity & mm$^3$ & Fitted 1,500--10,000; broad volume-scale constraint\\
-$V_{0,it}$ & Initial tumor volume, each line/arm & mm$^3$ & Observed day-zero value; not fitted\\
-$e_A,e_B$ & Shared mono-arm Emax effects & 1 & Fitted 0.001--0.999; dose and $EC_{50}$ not individually identified\\
-$\psi$ & Shared combination interaction & 1 & Fitted $[-1,50]$; broad positive bound because $e_{A,c}e_B$ is small\\
-$\kappa$ & Maximum sensitive-cell kill & day$^{-1}$ & Fixed 0.25; anchors otherwise confounded effect scale\\
-$\mu$ & Sensitive-to-resistant transfer & day$^{-1}$ & Fixed 0.001; weakly identified without lineage data\\
-$\eta$ & Resistant kill relative to sensitive & 1 & Fixed 0.05; sparse trajectories cannot distinguish states\\
-$R(0)/V_0$ & Initial resistant fraction & 1 & Fixed 0.02; no measured resistance fraction\\
-$\sigma_{\log V}$ & Working observation-error scale & 1 & Fixed 0.15; caliper-derived proxy \cite{euhus}\\
-\bottomrule\end{tabular}\end{center}
-\normalsize
-I share drug effects across lines to borrow information but allow each line its own growth and capacity; a single mouse in each arm cannot support line-specific drug-response and resistance parameters. Logistic beats Gompertz on control-only AICc ($-102.30$ vs $-67.89$), with the same two line-specific growth parameters per alternative.
-
-\clearpage
-\section*{Part D - Estimation and model fit}
-I minimize the weighted log-volume sum of squares
-\begin{equation}
-Q(\theta)=\sum_{i,t,k}\left[\frac{\log V_{it}^{\rm model}(d_k;\theta)-\log V_{it}^{\rm obs}(d_k)}{0.15}\right]^2.
-\end{equation}
-Log residuals roughly represent proportional errors and prevent large tumors dominating the fit. The ODE uses SciPy \texttt{solve\_ivp} with LSODA, relative tolerance $10^{-7}$, absolute tolerance $10^{-9}$, and positivity checks. First, differential evolution searches shared effects using control-derived growth starts (population multiplier 8, 30 iterations, tolerance 0.01, seed 42, one worker, no polishing). Then bounded trust-region least squares jointly refits all 23 parameters for ten lines and four arms (\texttt{trf}, Jacobian scaling). The Bliss fit fixes $\psi=0$ and refits the remaining 22. The single-evaluation optimization is reproducible with the stored processed CSV and seeds.
-
-The full model has $Q=10{,}056.65$, log-volume RMSE $0.520$, AIC $2{,}128.41$, AICc $2{,}129.76$, BIC $2{,}237.22$. For Bliss, $Q=10{,}326.99$, AIC $2{,}148.64$, AICc $2{,}149.88$, BIC $2{,}252.72$. Thus $\Delta$AIC $=20.23$ and $\Delta$BIC $=15.50$ favor the interaction model under the 0.6 dose assumption. The conditional likelihood-ratio statistic is 22.23 ($p=2.42\times10^{-6}$, one-degree-of-freedom $\chi^2$ reference). These inferential values inherit the model and error assumptions.
-
-\begin{figure}[h!]\centering\includegraphics[height=.57\textheight]{../analysis/outputs/figures/model_vs_data.png}\caption{Observed tumor volumes (points) and fitted trajectories (lines) for each PDX line and arm. Colors are held fixed across report and site: control gray, BYL719 blue, LJM716 pink, combination green. Systematic mismatches remain, especially in some rapidly changing arms.}\end{figure}
-
-\clearpage
-\section*{Part D - Residuals and uncertainty}
-\fig{residuals}{Residuals in log volume against time and fitted volume, with a normal quantile comparison. Curvature and outliers show that independent Gaussian error with a constant 0.15 log-scale spread is inadequate.}
-
-\begin{center}\small\begin{tabular}{lrrrr}
-\toprule Parameter & Estimate & Jacobian 95\% CI & 200 wild-bootstrap 95\% CI & Profile 95\% CI\\\midrule
-$e_A$ & 0.0799 & [0.0641, 0.0957] & [0.0505, 0.1529] & see Fig. 3\\
-$e_B$ & 0.0251 & [0.0092, 0.0410] & [0.0054, 0.0981] & see Fig. 3\\
-$\psi$ & 26.73 & [$-3.33$, 56.79] & [$-1$, 50] & [10.62, 50]$^*$\\
-\bottomrule\end{tabular}\end{center}
-\vspace{-3pt}\noindent\footnotesize $^*$The profile upper endpoint reaches the fitted bound, so it is open rather than a finite upper confidence limit. The Jacobian interval extends beyond the bounds because it is a local linear approximation.\normalsize
-
-The Jacobian covariance uses a residual-variance-scaled pseudoinverse of $J^TJ$. My bootstrap resamples entire trajectory residual patterns by random sign flips, preserves measured baselines, and refits 200 times (200 completed). It retains serial patterns within a mouse, though with only one mouse per arm it cannot estimate between-mouse biological variation. The bootstrap interval touching both fit bounds and the local covariance interval crossing zero temper the small conditional LRT $p$-value. At least eight of ten $K_i$ values sit at fit bounds; this is a clear practical-identifiability warning.
-
-\clearpage
-\section*{Part E - Identifiability and sensitivity}
-\fig{profile_likelihood}{Profile likelihood for $e_A$, $e_B$, and $\psi$. At each fixed grid value, all other parameters are optimized again; the horizontal threshold is the 95\% one-parameter $\chi^2$ cutoff. The broad $\psi$ profile reaches the upper parameter bound.}
-
-\fig{parameter_correlation}{Correlation matrix inferred from the local fit Jacobian. Strong off-diagonal magnitudes reveal parameter compensation, particularly among growth, capacity, drug effects, and interaction. Boundary fits make this local matrix an imperfect global uncertainty summary.}
-
-\clearpage
-\section*{Part E - Local perturbations}
-\fig{sensitivity_tornado}{Each fitted parameter is shifted by $\pm10\%$ while others remain at the optimum, subject to bounds. Bars summarize effects on weighted SSE and final combination volume; see exported \texttt{results.json} for numerical normalized coefficients. This is local sensitivity, not a refitted uncertainty interval.}
-
-The profiles, bootstrap, and bound hits agree that response components can trade off under this design. A larger $\psi$ can offset small effective Emax occupancies; growth and capacity can compensate over a limited observation window. The positive likelihood profile conditional on the 0.6 dose ratio is therefore more restrictive than the structural uncertainty warrants. Neither volume-only data nor a single mouse per arm can identify the true exposure curve, resistant fraction, or a separate interaction for every PDX.
-
-\section*{Part F - Biological interpretation}
-The reproduction audit gives $e_A=\EffectA$, $e_B=\EffectB$, $e_{A,c}=\ComboA$ and
-$e_{A,c}e_B=\ProductAB$. Thus $\hat\psi=\AuditPsi$ contributes only
-$\psi e_{A,c}e_B=\InteractionTerm$ on top of the Bliss term $\BlissTerm$.
-The sum $\TotalEffect$ is inside the unit interval, giving $\kappa E_{AB}=\KillRate$ per day.
-The capped model uses $\min(1,\max(0,E_{AB}))$. Removing the cap and refitting from the same optimum gives $\hat\psi=\UncappedPsi$.
-Small occupancies can compensate for a large interaction coefficient. The likelihood ratio above profiles the log-error scale. Fixing it below the observed log RMSE inflates the apparent evidence.
-
-The fitted mono-arm occupancies are $e_A=0.0799$ and $e_B=0.0251$. At the assumed combination dose, $e_{A,c}=0.0495$; Bliss predicts $E_{AB}=0.0734$, whereas the interaction fit predicts $0.1067$. At $\kappa=0.25$ day$^{-1}$, these imply mono kill rates of 0.0200/day and 0.00628/day and combination kill of 0.0267/day in sensitive volume. These are \emph{model rates}, not measured percentages of tumor shrinkage. Line-specific $r_i$ range from approximately 0.0025 to 0.0414/day (initial doubling times about 278 to 17 days); many $K_i$ estimates are boundary constrained, so line-level capacity biology should not be overinterpreted.
-
-\clearpage
-\section*{Part F - Interpretation, limitations, next experiment}
-Under the reported differential BYL719 doses and proportional-exposure assumption, the fitted curves show apparent positive interaction. A full refit under equal effective BYL719 doses gives $\hat\psi=1.81$, likelihood-ratio $p=0.63$, $\Delta$AIC $=-1.77$, and $\Delta$BIC $=-6.50$ (Bliss favored). Thus the central conclusion depends on an exposure assumption that the source workbook cannot verify. The observed PDX cohort does not establish robust pharmacological synergy.
-
-The original workbook has mutation/copy-number records. In the five relevant pathway genes, it annotates a PTEN deletion in X-1008, an AKT1 amplification and functional PIK3CA C420R mutation in X-3697, and an ERBB2 amplification in X-3873. These four records across ten lines do not support a credible genotype-response association; absence of an annotation is not wild type. The exact records are in \texttt{selected\_biomarkers.csv}. Mechanistically, inhibiting PI3K$\alpha$ while blocking HER3 feedback is plausible \cite{garrett,garner}; this rationale does not resolve the dose confounding.
-
-The decisive limitations are the 1$\times$1$\times$1 design, no measured PK or intratumoral concentration, volume-only observations, fixed resistance kinetics, line-shared drug effects, large structured residuals, and bound-constrained carrying capacities. A stronger experiment would use multiple mice per arm, matched monotherapy and combination dose levels, serial drug concentrations and pathway readouts, and a priori interaction testing across dose pairs. Longitudinal lineage or resistant-cell measurements could separate true resistance from growth-rate and measurement artifacts.
-
-\section*{Conclusions}
-The data and an explicit ODE comparison yield a conditional interaction signal, but dose and model uncertainty prevent a reliable synergy claim. The project illustrates why a small $p$-value from a calibrated mechanistic model must be read alongside the experimental design, residuals, confidence intervals, and structural sensitivity.
-
-\section*{Reproducibility and data availability}
-\texttt{make all} downloads and verifies the official source workbook, builds the processed CSV, fits both models and uncertainty analyses, generates figures and this PDF, and exports the site JSON. Raw XLSX files are ignored because the source exceeds 50 MB; the processed CSV and fitting outputs are committed. The exact source file SHA-256 is stored in \texttt{selection.json}. Code, notebook, and figure exports are available at \url{https://github.com/zzkhxyz/endterm-bio}. The source paper DOI is \href{https://doi.org/10.1038/nm.3954}{10.1038/nm.3954}; the supplementary workbook has no separate DOI.
-
-\vspace{-3pt}\begin{thebibliography}{9}\small
-\bibitem{gao} Gao H et al. High-throughput screening using patient-derived tumor xenografts to predict clinical trial drug response. \emph{Nature Medicine}. 2015;21:1318--1325. \href{https://doi.org/10.1038/nm.3954}{doi:10.1038/nm.3954}.
-\bibitem{baaz} Baaz M, Cardilin T, Jirstrand M. Analyzing the distribution of progression-free survival for combination therapies: a study of model-based translational predictive methods in oncology. \emph{European Journal of Pharmaceutical Sciences}. 2024;203:106901. \href{https://doi.org/10.1016/j.ejps.2024.106901}{doi:10.1016/j.ejps.2024.106901}.
-\bibitem{garrett} Garrett JT et al. Combination of HER2 and PI3K inhibition in HER2-positive breast cancer models. \emph{PNAS}. 2013. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC3790862/}{PMC3790862}.
-\bibitem{garner} Garner AP et al. An antibody that locks HER3 in the inactive conformation inhibits tumor growth. \emph{Cancer Research}. 2013. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC3924863/}{PMC3924863}.
-\bibitem{euhus} Euhus DM et al. Tumor measurement in the nude mouse. \emph{Journal of Surgical Oncology}. 1986;31:229--234. \href{https://doi.org/10.1002/jso.2930310402}{doi:10.1002/jso.2930310402}.
-\end{thebibliography}
+\bibliographystyle{unsrt}
+\bibliography{references}
 \end{document}

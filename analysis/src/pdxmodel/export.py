@@ -132,6 +132,14 @@ def main() -> None:
             "--" + section + "-only", action="store_const", dest="section", const=section
         )
     args = parser.parse_args()
+    if args.workers < 1 or args.multistart < 1:
+        parser.error("workers and multistart must be positive")
+    if args.cohort and (args.dose_only or args.profiles_only):
+        args.section = "sweep" if args.dose_only else "diagnostics"
+    if args.section == "power":
+        if args.cohort and args.cohort != "brca29":
+            parser.error("The power grid uses the BRCA-29 reference cohort")
+        args.cohort = "brca29"
     if args.section:
         from pdxmodel.validation import run_section
 

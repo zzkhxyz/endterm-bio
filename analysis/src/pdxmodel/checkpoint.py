@@ -72,9 +72,6 @@ def effect_macros(result):
 
 
 def checkpoint_outputs(tag, result, c):
-    if tag == "brca10":
-        path = ANALYSIS_ROOT.parent / "report/results_macros.tex"
-        path.write_text(effect_macros(result), encoding="utf-8")
     if tag == "brca29":
         from pdxmodel.plots import plot_highlights
         from pdxmodel.model import solve_cohort

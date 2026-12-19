@@ -26,7 +26,7 @@ const parts: { id: Mechanism; symbol: string; label: string; title: string; deta
   },
   {
     id: "interaction", symbol: "ψ", label: "Interaction", title: "The combination can depart from Bliss action.",
-    detail: "The fitted ψ adds combination effect beyond Bliss at the assumed BYL719 dose ratio of 0.6. Setting ψ to zero shows the Bliss case without refitting.",
+    detail: "The fitted ψ adds combination effect beyond Bliss at the assumed BYL719 exposure ratio. Setting ψ to zero shows the Bliss case without refitting.",
     change: "Illustration: ψ = 0 (Bliss)",
   },
 ];
@@ -96,7 +96,7 @@ export default function ModelExplorer({ results, lineId, lines, onLineChange }: 
     <div className="explorer-body">
       <div className="explorer-explanation" aria-live="polite">
         <h3>{part.title}</h3><p>{part.detail}</p>
-        <div className="explorer-formulas" aria-label="ODE terms; the selected component is blue">
+        <div className="explorer-formulas" role="group" aria-label="ODE terms; the selected component is blue">
           <Equation tex={String.raw`g_i(V)\in\{r_i(1-V/K_i),\ r_i\log(K_i/V),\ r_i\}`} />
           <Equation tex={sEquation} /><Equation tex={rEquation} /><Equation tex={comboEquation} />
         </div>

@@ -75,3 +75,35 @@
 @media(max-width:900px){.explorer-body{grid-template-columns:1fr}.explorer-plot{border-left:0;border-top:1px solid var(--border)}}
 @media(max-width:620px){.research-path-inner{width:calc(100% - 24px)}.research-path a{flex:none;padding:13px 12px 11px}.section{scroll-margin-top:64px}.explorer-topline{padding:18px;align-items:flex-start;flex-direction:column}.explorer-tabs{grid-template-columns:repeat(2,1fr)}.explorer-tab{padding:12px 14px;font-size:12px}.explorer-tab:nth-child(2){border-right:0}.explorer-tab:nth-child(-n+2){border-bottom:1px solid var(--border)}.explorer-explanation,.explorer-plot{padding:19px}.explorer-equation{font-size:.72rem}.explorer-explanation h3{font-size:21px}}
 @media(max-width:620px){.header-actions{gap:6px}.github-link{padding:7px 10px;font-size:11px}}
+
+.cohort-choice{padding:3.5rem 0 0;scroll-margin-top:130px}
+.tab-list{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+.tab-list button{padding:.7rem 1.1rem;border-radius:99px;font-size:.9rem;cursor:pointer;color:var(--ink);border:1px solid var(--border);background:var(--soft);min-height:44px;font-weight:650}
+.tab-list button[aria-pressed=true]{background:#085fbd;color:white;border-color:#085fbd}
+.tab-list button:hover{border-color:var(--accent)}
+.dose,.diagnostics{margin-top:1.5rem}
+.dose p,.diagnostics p{max-width:76ch;line-height:1.6;margin:.75rem 0}
+.dose-control{display:flex;gap:1rem;align-items:center;font-weight:650;flex-wrap:wrap;margin:2rem 0 1rem}
+.dose-control strong{font-variant-numeric:tabular-nums;color:var(--accent)}
+.dose-control input{flex:1 1 50%;height:44px;accent-color:var(--accent);cursor:pointer}
+.mini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
+.spark{padding:1rem;background:var(--soft);border-radius:1rem}
+.spark strong,.spark span{display:block;font-variant-numeric:tabular-nums}
+.spark span{font-size:.85rem}
+.spark strong{font-size:clamp(1.1rem,2.2vw,1.8rem);letter-spacing:-.04em;margin:.25rem 0}
+.spark svg{width:100%;overflow:visible}
+.sweep-tips{padding:1rem 0 0;border-top:1px solid var(--border);margin-top:1rem}
+.table-scroll{overflow-x:auto;margin:1rem 0}
+.diagnostics table{border-collapse:collapse;width:100%;text-align:right;font-size:.92rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.diagnostics th,.diagnostics td{padding:.7rem;border-bottom:1px solid var(--border)}
+.diagnostics tr>:first-child{text-align:left}
+@media(max-width:900px){.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:530px){.mini-grid{gap:.45rem}.spark{padding:.6rem}.spark span{font-size:.74rem}.tab-list button{font-size:.76rem;padding:.5rem .75rem}.cohort-choice{padding-top:2rem}.dose .card-top{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*{transition:none!important}}
+:root{--accent:#055cb5;--muted:#526075}
+.research-path a span{opacity:1}
+.section-soft .eyebrow{color:var(--accent)}
+.conclusion .eyebrow{color:#ffd08b}
+.dose{scroll-margin-top:58px}
+details.chart-card{margin-top:1rem}
+details.chart-card summary{cursor:pointer;font-weight:700}

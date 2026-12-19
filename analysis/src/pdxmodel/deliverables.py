@@ -1,60 +1,101 @@
-"""Synchronize site assets and package a clean submission archive."""
-
-from __future__ import annotations
+"""Publish reviewed artifacts locally and package only explicit project inputs."""
 
 import argparse
-import logging
+from pathlib import Path
 import shutil
 import zipfile
-from pathlib import Path
 
-LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def web_data() -> None:
-    """Copy pipeline outputs needed by the statically exported site."""
+def web_data():
     public = ROOT / "web/public"
-    (public / "data").mkdir(parents=True, exist_ok=True)
-    for source, target in (
-        (ROOT / "analysis/outputs/results.json", public / "data/results.json"),
-        (ROOT / "report/report.pdf", public / "report.pdf"),
-    ):
-        if not source.exists():
-            raise FileNotFoundError(f"Generate the prerequisite first: {source}")
-        shutil.copyfile(source, target)
-        LOGGER.info("Copied %s to %s", source, target)
+    outputs = ROOT / "analysis/outputs"
+    for path in [
+        outputs / "results.json",
+        outputs / "results_summary.json",
+        *(outputs / "cohorts").glob("*.json"),
+    ]:
+        dest = public / "data" / path.relative_to(outputs)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+    shutil.copyfile(ROOT / "report/report.pdf", public / "report.pdf")
 
 
-def make_zip() -> Path:
-    """Package the report, README, and reproducible analysis without raw XLSX."""
-    archive = ROOT / "submission.zip"
-    required = [ROOT / "report/report.pdf", ROOT / "README.md"]
-    if any(not path.exists() for path in required):
-        raise FileNotFoundError("Build the report before packaging")
-    files = required + [
-        path
-        for path in (ROOT / "analysis").rglob("*")
-        if path.is_file()
-        and "raw" not in path.relative_to(ROOT).parts
-        and "__pycache__" not in path.parts
-        and ".pytest_cache" not in path.parts
-        and path.suffix not in {".pyc", ".xlsx"}
+def submission_files():
+    explicit = [
+        "README.md",
+        "ARCHITECTURE.md",
+        "Makefile",
+        "analysis/MODEL.md",
+        "analysis/pyproject.toml",
+        "report/report.tex",
+        "report/report_ru.tex",
+        "report/references.bib",
+        "report/results_macros.tex",
+        "report/report.pdf",
+        "web/public/report.pdf",
+        "web/package.json",
+        "web/package-lock.json",
+        "web/next.config.ts",
+        "web/tsconfig.json",
+        "web/postcss.config.mjs",
+        "web/AGENTS.md",
+        "web/public/data/results.json",
+        "web/public/data/results_summary.json",
     ]
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as output:
-        for path in files:
-            output.write(path, path.relative_to(ROOT).as_posix())
-    LOGGER.info("Created %s with %d files", archive, len(files))
+    files = {ROOT / name for name in explicit}
+    for folder in (
+        "analysis/data/processed",
+        "analysis/src/pdxmodel",
+        "analysis/outputs",
+        "analysis/notebooks",
+        "analysis/tests",
+        "web/lib",
+        "web/app",
+        "web/scripts",
+        "web/public/data/cohorts",
+    ):
+        for path in (ROOT / folder).rglob("*"):
+            if (
+                path.is_file()
+                and not any(
+                    part.startswith(".") or part == "__pycache__"
+                    for part in path.relative_to(ROOT).parts
+                )
+                and path.suffix.lower()
+                in {
+                    ".py",
+                    ".csv",
+                    ".json",
+                    ".tex",
+                    ".ipynb",
+                    ".png",
+                    ".svg",
+                    ".tsx",
+                    ".ts",
+                    ".css",
+                    ".ico",
+                    ".mjs",
+                }
+            ):
+                files.add(path)
+    return sorted(files)
+
+
+def make_zip():
+    archive = ROOT / "submission.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for path in submission_files():
+            z.write(path, path.relative_to(ROOT).as_posix())
+    print(archive)
     return archive
 
 
-def main() -> None:
-    """Run the requested delivery action."""
-    parser = argparse.ArgumentParser(description=__doc__)
+def main():
+    parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["web-data", "zip"])
-    args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    if args.action == "web-data":
+    if parser.parse_args().action == "web-data":
         web_data()
     else:
         make_zip()

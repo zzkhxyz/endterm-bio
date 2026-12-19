@@ -54,7 +54,12 @@ def test_tagged_fits():
 
 
 def test_audit_macros():
-    from pdxmodel.checkpoint import effect_macros
+    from pdxmodel.publication import TAGS, compare_row, render_macros
 
-    fit = json.loads((ROOT / "web/public/data/cohorts/brca10.json").read_text())
-    assert (ROOT / "report/results_macros.tex").read_text() == effect_macros(fit)
+    def load(tag):
+        return json.loads((ROOT / f"web/public/data/cohorts/{tag}.json").read_text(encoding="utf8"))
+
+    results = {tag: load(tag) for tag in TAGS}
+    rows = [compare_row(tag, result) for tag, result in results.items()]
+    expected = render_macros(results, rows, [load("brca37"), load("gc25")])
+    assert (ROOT / "report/results_macros.tex").read_text(encoding="utf8") == expected
