@@ -8,7 +8,7 @@ The logistic reference fit suggests a positive interaction at the nominal combin
 
 ## Reproduce
 
-Use an activated Python virtual environment (CI uses 3.12), Node 24, npm and GNU Make. Run from the repository root.
+Use Python 3.12 or newer (CI tests 3.12) in an activated virtual environment, plus Node 24, npm and GNU Make. Run from the repository root.
 
 ```sh
 make setup
