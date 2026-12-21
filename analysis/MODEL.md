@@ -48,3 +48,24 @@ The objective is `sum[(log(V_model) - log(V_observed))/0.15]^2`. The 0.15 log-sc
 The Jacobian CI uses a scaled pseudoinverse of `JᵀJ`. The 200-replicate trajectory-block wild bootstrap flips the sign of whole-trajectory log residuals, retains measured baselines, and refits the model; it preserves within-trajectory error patterns but cannot replace biological replicates. Profile likelihood fixes each of `e_A`, `e_B`, and `ψ` on a grid and **refits all other parameters**. Its 95% cutoff is a one-degree-of-freedom χ² likelihood-ratio threshold. Correlation and ±10% sensitivity diagnostics report practical identifiability.
 
 Drug mechanisms: BYL719 (alpelisib) inhibits PI3Kα; LJM716 is an anti-HER3 antibody that locks HER3 in an inactive conformation. See [Garrett et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3790862/) and [Garner et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3924863/). These mechanisms make the combination biologically motivated but do not establish synergy in this PDX cohort.
+
+
+## Independent starting-point check at revision 6691b04
+
+The published leave-one-line-out (LOLO) table uses the full fit as its starting point. To check sensitivity to this choice, we reconstructed each cohort from the observed volumes in its published trajectories. For each excluded line, we repeated the original warm fit and independently estimated growth from the remaining controls, ran differential evolution for the common effects with the configured seed, and refined the joint logistic fit. Each solution had its own refitted Bliss null. This check used the nominal exposure and the original parameter bounds.
+
+| Cohort | Exclusions | Largest absolute difference in psi between starts | Largest raw combination effect at the independent solution |
+|---|---:|---:|---:|
+| BRCA-29 | 29 | 0.57529 | 0.14342 |
+| GC-23 | 23 | 0.00156 | 0.18720 |
+| BRCA-10 | 10 | 0.00065 | 0.14443 |
+
+All 62 warm fits reproduced the stored estimates. Switching starts changed neither the sign of psi nor the nominal decision at p = 0.05 in any comparison. Removing X-3873 still reversed the BRCA-29 estimate (independent fit psi = -0.766, profiled p = 0.394). The 62 comparisons include overlapping lines across the two breast cohorts.
+
+The largest discrepancy occurred when excluding X-3450 from BRCA-29. The stored warm fit gave psi = 3.1583, log SSE = 279.7490 and profiled p = 0.4509. Five starts around the independent initialization gave psi between 2.58298 and 2.58332, with best log SSE = 279.5991 and profiled p = 0.2209. The null log SSE was 279.8406 for both approaches. Both raw combination effects were near 0.096, well below the upper clipping threshold. A fixed starting point can therefore miss a better fit even away from saturation. These comparisons do not certify global optimality. The original LOLO artifacts remain unchanged.
+
+### Interpreting the uncertainty measures
+
+For the full BRCA-29 logistic fit the profile interval for psi is [1.02, 8.62]. The trajectory-block bootstrap interval spans [-1, 50]. Only the latter includes zero. These procedures make different assumptions about the residual series.
+
+For the BRCA-29 null experiment with one mouse per arm, the original grid had 20 trials. The extended estimate in power_analysis.fpr_high_precision includes those trials in a total of 200. The fixed-scale test rejected in 100/200 trials and the profiled and F tests each rejected in 6/200. The factor of ten compares the observed fixed-scale rejection rate with the nominal 5% level. It is not a multiplier for any individual p-value. The empirical Bliss test addresses a different null.
