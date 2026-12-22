@@ -127,6 +127,26 @@ function Simulator({ results, lineId }: { results: ResultData; lineId: string })
   </div>;
 }
 
+function ForecastCheck({ results }: { results: ResultData }) {
+  const { metrics: m, cv_metrics: cv, baseline_comparison: base } = results;
+  const exact = base.exact, bliss = exact.common_day.Bliss.positive;
+  const worse = cv.temporal.free.rmse_log > cv.temporal.null.rmse_log || cv.cohort.free.rmse_log > cv.cohort.null.rmse_log;
+  const prob = (p: number) => p < .001 ? p.toExponential(2) : p.toFixed(4);
+  return <div className="forecast-check">
+    <h3>In-sample fit versus forecast</h3>
+    <div className="table-scroll"><table><thead><tr><th>Check</th><th>Free ψ</th><th>Bliss (ψ = 0)</th></tr></thead><tbody>
+      <tr><th>In-sample p, estimated σ</th><td colSpan={2}>{prob(m.lrt_mle_sigma_p)}</td></tr>
+      <tr><th>ΔAICc · ΔBIC (null minus full)</th><td colSpan={2}>{format(m.delta_aicc_mle, 2)} · {format(m.delta_bic_mle, 2)}</td></tr>
+      <tr><th>Forecast log RMSE, late observations</th><td>{format(cv.temporal.free.rmse_log, 3)}</td><td>{format(cv.temporal.null.rmse_log, 3)}</td></tr>
+      <tr><th>Forecast log RMSE, held-out lines</th><td>{format(cv.cohort.free.rmse_log, 3)}</td><td>{format(cv.cohort.null.rmse_log, 3)}</td></tr>
+      <tr><th>Lines with positive empirical Bliss excess, shared day</th><td colSpan={2}>{bliss} of {exact.n}</td></tr>
+    </tbody></table></div>
+    <p className="chart-footnote">{worse
+      ? "In at least one split the free-ψ model forecasts worse than the Bliss null, even though the in-sample test favors it. Statistical significance here describes fit to the data already used, not predictive value."
+      : "The free-ψ model forecasts slightly better than the Bliss null in both splits, but the differences are small."} Lower RMSE is better. Positive ΔAICc or ΔBIC favors a free interaction, and the two criteria can disagree.</p>
+  </div>;
+}
+
 export default function Dashboard({ results }: { results: ResultData }) {
   const lines = [...new Set(results.trajectories.map((p) => p.pdx_id))];
   const [lineId, setLineId] = useState(lines[0]);
@@ -162,7 +182,7 @@ export default function Dashboard({ results }: { results: ResultData }) {
         <DoseSweepChart r={results}/>
         <div className="evidence-grid">
           <div className="evidence-card"><span>Fitted ψ</span><strong>{format(summary.psi_point)}</strong><p>Logistic growth, nominal exposure</p></div>
-          <div className="evidence-card"><span>Equal exposure ψ</span><strong>{format(dose.equal_dose_psi_point)}</strong><p>Profiled p = {dose.equal_dose_lrt_p_value.toPrecision(3)}</p></div>
+          <div className="evidence-card"><span>Equal exposure ψ</span><strong>{format(dose.equal_dose_psi_point)}</strong><p>Profiled p = {dose.equal_dose_lrt_p_value.toPrecision(3)}{dose.equal_dose_psi_point<=-0.999?". The estimate sits at the lower bound ψ = -1, so it is a limit, not a fitted value.":""}</p></div>
           <div className="evidence-card"><span>Bootstrap interval</span><strong>[{summary.psi_bootstrap_ci95.map(v=>format(v,2)).join(", ")}]</strong><p>{results.bootstrap_uncertainty.completed_replicates} trajectory-block refits</p></div>
           <div className="evidence-card"><span>Profile interval</span><strong>[{summary.psi_profile_ci95.map(v=>format(v,2)).join(", ")}]</strong><p>Conditional on independent log errors</p></div>
         </div>
@@ -172,7 +192,8 @@ export default function Dashboard({ results }: { results: ResultData }) {
       <section className="section conclusion" id="conclusion"><div className="content conclusion-layout">
         <div><span className="eyebrow">Interpretation</span><h2>Exposure matters.</h2></div>
         <div><p>The fitted interaction changes when we vary exposure and growth law. The bootstrap includes zero in each cohort.</p>
-        <p>Repeated measurements follow the same mouse. They cannot establish within-line biological variability. Independent replication and measured exposure would help resolve the interaction.</p></div>
+        <p>Repeated measurements follow the same mouse. They cannot establish within-line biological variability. Independent replication and measured exposure would help resolve the interaction.</p>
+        <ForecastCheck results={results} /></div>
       </div></section>
       <section className="section methods" id="methods"><div className="content">
         <SectionHeading label="Methods and sources" title="Trace the evidence">
