@@ -49,6 +49,11 @@ export function DoseSweepChart({r}:{r:ResultData}) {
   </div>;
 }
 
+function RefinedCell({cell}:{cell:NonNullable<Power["fpr_high_precision"]>}) {
+  const n=cell.completed, c=cell.counts;
+  return <div className="plain-note"><strong>Refined null cell</strong>BRCA-29 design, 29 lines, 1 mouse per arm, true ψ = 0: {n} simulated experiments, which include the {cell.includes_original} above. Rejections: fixed σ {c.fixed}/{n} ({(100*c.fixed/n).toFixed(1)}%), estimated σ {c.mle}/{n} ({(100*c.mle/n).toFixed(1)}%), F {c.f}/{n} ({(100*c.f/n).toFixed(1)}%), empirical Bliss {c.empirical}/{n} ({(100*c.empirical/n).toFixed(1)}%). The 20-trial row above is superseded for this cell. The Bliss rate measures disagreement with the mechanistic null and is not a calibrated false-positive rate.</div>;
+}
+
 function PowerTable({power}:{power:Power}) {
   const levels=[...new Set(power.rows.map(d=>d.psi_true))];
   const [level,setLevel]=useState(0);
@@ -56,7 +61,9 @@ function PowerTable({power}:{power:Power}) {
     {levels.map(v=><option key={v} value={v}>{num(v)}</option>)}</select></label>
     <p>{level===0?"False-positive rate":"Rejection probability"} under the BRCA-29 design. Each cell uses up to {power.requested_per_cell} simulated experiments. Rates are exploratory.</p>
     <div className="table-scroll"><table><thead><tr>{["Lines","Mice/arm","Fixed σ","MLE σ","F","Bliss","Valid"].map(v=><th key={v}>{v}</th>)}</tr></thead>
-    <tbody>{power.rows.filter(d=>d.psi_true===level).map(d=><tr key={d.M+"-"+d.n}>{[d.M,d.n,...[d.fixed,d.mle,d.f,d.empirical].map(v=>Math.round(v*100)+"%"),d.completed].map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table></div></>;
+    <tbody>{power.rows.filter(d=>d.psi_true===level).map(d=><tr key={d.M+"-"+d.n}>{[d.M,d.n,...[d.fixed,d.mle,d.f,d.empirical].map(v=>Math.round(v*100)+"%"),d.completed].map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table></div>
+    {level===0&&power.fpr_high_precision&&<RefinedCell cell={power.fpr_high_precision}/>}
+    <p className="chart-footnote">The simulated errors are independent and Gaussian. The fitted residuals are strongly autocorrelated, so these rates do not calibrate the tests on the real data.</p></>;
 }
 
 export default function ValidationPanel({r,comparison}:{r:ResultData;comparison:Comparison[]}) {

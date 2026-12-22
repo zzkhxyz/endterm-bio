@@ -46,7 +46,8 @@ type Sweep={rows:DoseRow[];tipping_points:Record<"lrt_fixed_sigma_p"|"lrt_mle_si
 type Structure={psi:number;aicc:number;bic:number;rmse_log:number};
 type Endpoint={positive:number;q_bh:number;median:number};
 type WindowSummary={n:number;common_day:Record<"HSA"|"Bliss",Endpoint>;norm_auc:Record<"HSA"|"Bliss",Endpoint>};
-export type Power={requested_per_cell:number;rows:{M:number;n:number;psi_true:number;completed:number;fixed:number;mle:number;f:number;empirical:number}[]};
+export type Refined={completed:number;includes_original:number;counts:Record<"fixed"|"mle"|"f"|"empirical",number>};
+export type Power={requested_per_cell:number;fpr_high_precision?:Refined;rows:{M:number;n:number;psi_true:number;completed:number;fixed:number;mle:number;f:number;empirical:number}[]};
 export type Comparison={tag:string;label:string;psi:number;equal:number;p_mle:number;rmse:number};
 
 export interface ResultData extends FitCheckpoint {

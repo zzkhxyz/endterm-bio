@@ -107,3 +107,5 @@
 .dose{scroll-margin-top:58px}
 details.chart-card{margin-top:1rem}
 details.chart-card summary{cursor:pointer;font-weight:700}
+
+.bound-flag{font-size:.45em;font-weight:600;letter-spacing:0;color:var(--muted);display:block}.forecast-check{margin-top:28px}.forecast-check h3{font-size:20px;letter-spacing:-.03em;margin:0 0 6px}
